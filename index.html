@@ -2,96 +2,82 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WaveCord — Общайся свободно</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WaveCord</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="apple-touch-icon" href="favicon.svg">
+    <link rel="manifest" href="manifest.json">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { height: 100vh; background: #313338; color: #dbdee1; overflow: hidden; }
+        body { height: 100vh; height: 100dvh; background: #313338; color: #dbdee1; overflow: hidden; }
 
-        /* ЛЕНДИНГ (ГЛАВНАЯ СТРАНИЦА) */
-        #landingScreen {
-            position: fixed; inset: 0; background: linear-gradient(135deg, #404eed 0%, #23272a 100%);
-            display: flex; flex-direction: column; z-index: 50; overflow-y: auto;
-        }
-        .nav {
-            display: flex; justify-content: space-between; align-items: center;
-            padding: 20px 8%; max-width: 1400px; width: 100%; margin: 0 auto;
-        }
-        .logo { font-size: 24px; font-weight: 900; color: #fff; display: flex; align-items: center; gap: 10px; letter-spacing: 0.5px; }
-        .hero {
-            flex-grow: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;
-            text-align: center; padding: 40px 20px; max-width: 820px; margin: 0 auto;
-        }
-        .hero h1 { font-size: 52px; font-weight: 900; color: #fff; line-height: 1.1; margin-bottom: 24px; text-transform: uppercase; }
-        .hero p { font-size: 19px; color: #e3e5e8; line-height: 1.6; margin-bottom: 36px; }
-        .hero-btns { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
-        .btn-pill {
-            padding: 16px 32px; border-radius: 28px; border: none; font-size: 17px; font-weight: bold;
-            cursor: pointer; transition: 0.2s; text-decoration: none;
-        }
-        .btn-white { background: #fff; color: #23272a; }
-        .btn-white:hover { color: #5865f2; box-shadow: 0 8px 20px rgba(0,0,0,0.3); }
-        .btn-dark { background: #23272a; color: #fff; }
-        .btn-dark:hover { background: #36393f; box-shadow: 0 8px 20px rgba(0,0,0,0.3); }
-
-        /* ЭКРАН АВТОРИЗАЦИИ */
+        /* АВТОРИЗАЦИЯ */
         #authScreen {
-            position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none;
-            justify-content: center; align-items: center; z-index: 100;
+            position: fixed; inset: 0; background: #1e1f22; display: flex;
+            justify-content: center; align-items: center; z-index: 300; padding: 16px;
         }
         .auth-box {
-            background: #313338; padding: 32px; border-radius: 8px; width: 420px; max-width: 92vw;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 14px;
+            background: #313338; padding: 28px; border-radius: 10px; width: 100%; max-width: 400px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4); display: flex; flex-direction: column; gap: 14px;
         }
         .auth-box h2 { color: #fff; text-align: center; margin-bottom: 4px; }
-        .auth-box input, .auth-box select {
-            padding: 10px 12px; border-radius: 4px; border: 1px solid #1e1f22;
-            background: #1e1f22; color: #fff; outline: none; font-size: 14px;
+        .auth-box input {
+            padding: 12px; border-radius: 6px; border: 1px solid #1e1f22;
+            background: #1e1f22; color: #fff; outline: none; font-size: 15px;
         }
         .btn {
-            padding: 10px 14px; background: #5865f2; color: #fff; border: none;
-            border-radius: 4px; cursor: pointer; font-weight: bold; transition: 0.2s; font-size: 14px;
+            padding: 12px; background: #5865f2; color: #fff; border: none;
+            border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 15px; transition: 0.2s;
         }
         .btn:hover { background: #4752c4; }
         .btn-sec { background: #4e5058; }
         .btn-sec:hover { background: #6d6f78; }
-        .btn-red { background: #da373c; }
-        .btn-red:hover { background: #a1282c; }
-        .btn-green { background: #248046; }
-        .btn-green:hover { background: #1a6334; }
+        .btn-danger { background: #da373c; }
+        .btn-danger:hover { background: #a1282c; }
+        .btn-success { background: #248046; }
+        .btn-success:hover { background: #1a6334; }
 
-        /* ОСНОВНОЙ ИНТЕРФЕЙС ПРИЛОЖЕНИЯ */
-        #appScreen { display: none; height: 100vh; width: 100vw; }
-        .sidebar { width: 260px; background: #2b2d31; display: flex; flex-direction: column; justify-content: space-between; flex-shrink: 0; }
+        /* ОСНОВНОЕ ПРИЛОЖЕНИЕ */
+        #appScreen { display: none; height: 100vh; height: 100dvh; width: 100vw; position: relative; }
+
+        /* ЗАТЕМНЕНИЕ ДЛЯ МОБИЛЬНЫХ ШТОРОК */
+        #mobileBackdrop {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 140;
+        }
+        #mobileBackdrop.active { display: block; }
+
+        /* ЛЕВАЯ ПАНЕЛЬ КАНАЛОВ */
+        .sidebar {
+            width: 260px; background: #2b2d31; display: flex; flex-direction: column;
+            justify-content: space-between; flex-shrink: 0; z-index: 150;
+        }
         .header {
-            height: 48px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between;
+            height: 50px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between;
             font-weight: bold; border-bottom: 1px solid #1f2023; color: #fff; flex-shrink: 0;
         }
         .channels { padding: 12px 8px; flex-grow: 1; overflow-y: auto; }
-        .cat { font-size: 12px; text-transform: uppercase; color: #949ba4; margin: 14px 8px 6px; font-weight: bold; }
+        .cat { font-size: 11px; text-transform: uppercase; color: #949ba4; margin: 12px 8px 6px; font-weight: bold; letter-spacing: 0.5px; }
         .channel {
-            padding: 8px 10px; border-radius: 4px; color: #949ba4; cursor: pointer;
-            display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; font-weight: 500;
+            padding: 10px 10px; border-radius: 6px; color: #949ba4; cursor: pointer;
+            display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;
         }
         .channel:hover { background: #35373c; color: #dbdee1; }
-        .channel.active { background: #404249; color: #fff; }
-        .voice-users-list { padding-left: 24px; display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
-        .voice-user-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #b5bac1; padding: 3px 6px; border-radius: 4px; }
+        .channel.active { background: #404249; color: #fff; font-weight: 500; }
+
+        .voice-users { padding-left: 24px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 4px; }
+        .voice-user-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #b5bac1; padding: 4px 6px; border-radius: 4px; }
         .voice-user-item img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
 
-        /* ПАНЕЛЬ АКТИВНОГО ГОЛОСОВОГО КАНАЛА */
-        #voicePanel {
-            display: none; background: #232428; padding: 12px; border-top: 1px solid #1f2023;
+        /* ПАНЕЛЬ УПРАВЛЕНИЯ ЗВОНКОМ */
+        #voiceControlPanel {
+            display: none; background: #232428; padding: 10px; border-top: 1px solid #1f2023;
             flex-direction: column; gap: 8px;
         }
-        .voice-controls { display: flex; gap: 6px; }
-        .voice-controls button { flex: 1; padding: 7px 4px; font-size: 12px; }
-        .peer-status-list { display: flex; flex-direction: column; gap: 4px; max-height: 110px; overflow-y: auto; }
-        .peer-badge {
-            display: flex; justify-content: space-between; align-items: center;
-            background: #1e1f22; padding: 4px 8px; border-radius: 4px; font-size: 12px;
-        }
+        .voice-status-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+        .voice-btns { display: flex; gap: 6px; }
+        .voice-btns button { flex: 1; padding: 8px 4px; font-size: 12px; border-radius: 4px; border: none; color: #fff; cursor: pointer; font-weight: 600; }
 
         /* ПРОФИЛЬ ВНИЗУ */
         .user-panel {
@@ -100,161 +86,167 @@
         }
         .user-info { display: flex; align-items: center; gap: 8px; overflow: hidden; }
         .avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: #5865f2; flex-shrink: 0; }
-        .icon-btn { background: none; border: none; color: #b5bac1; cursor: pointer; font-size: 16px; padding: 4px; }
-        .icon-btn:hover { color: #fff; }
+        .icon-btn { background: none; border: none; color: #b5bac1; cursor: pointer; font-size: 18px; padding: 6px; border-radius: 4px; }
+        .icon-btn:hover { color: #fff; background: #35373c; }
 
-        /* ЦЕНТРАЛЬНАЯ ЗОНА ЧАТА И СТРИМА */
-        .chat-area { flex-grow: 1; display: flex; flex-direction: column; min-width: 0; }
-        #streamContainer {
-            display: none; background: #111214; border-bottom: 1px solid #1f2023;
-            padding: 12px; flex-direction: column; align-items: center; gap: 8px;
+        /* ЦЕНТРАЛЬНАЯ ОБЛАСТЬ ЧАТА */
+        .chat-area { flex-grow: 1; display: flex; flex-direction: column; min-width: 0; background: #313338; }
+        .mobile-toggle { display: none; background: none; border: none; color: #dbdee1; font-size: 22px; cursor: pointer; padding: 4px 8px; }
+
+        /* ОКНО ДЕМОНСТРАЦИИ ЭКРАНА */
+        #screenShareBox {
+            display: none; background: #1e1f22; padding: 12px; border-bottom: 1px solid #1f2023;
+            flex-direction: column; align-items: center; gap: 8px;
         }
-        #remoteScreenVideo { max-height: 360px; max-width: 100%; border-radius: 8px; background: #000; }
-        .stream-bar { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 720px; }
-        .live-badge { background: #da373c; color: #fff; font-size: 11px; font-weight: bold; padding: 2px 8px; border-radius: 4px; }
+        #remoteScreenVideo { width: 100%; max-height: 280px; border-radius: 8px; background: #000; object-fit: contain; }
 
-        .messages { flex-grow: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
-        .msg { display: flex; gap: 14px; }
-        .msg-header { display: flex; align-items: baseline; gap: 8px; }
-        .msg-author { font-weight: bold; color: #fff; }
+        .messages { flex-grow: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+        .msg { display: flex; gap: 12px; align-items: flex-start; }
+        .msg-body { min-width: 0; flex-grow: 1; }
+        .msg-header { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+        .msg-author { font-weight: bold; color: #fff; font-size: 15px; }
         .msg-time { font-size: 11px; color: #949ba4; }
-        .msg-text { margin-top: 3px; line-height: 1.4; word-break: break-word; }
-        .input-box { padding: 0 16px 20px; display: flex; gap: 10px; align-items: center; }
+        .msg-text { margin-top: 3px; line-height: 1.4; word-wrap: break-word; font-size: 15px; }
+
+        .input-box { padding: 0 12px 16px; display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
         .input-box input[type="text"] {
-            flex-grow: 1; padding: 12px 16px; background: #383a40; border: none;
-            border-radius: 8px; color: #fff; outline: none; font-size: 15px;
+            flex-grow: 1; min-width: 0; padding: 12px 14px; background: #383a40;
+            border: none; border-radius: 8px; color: #fff; outline: none; font-size: 15px;
         }
+        .attach-btn {
+            padding: 11px 14px; background: #383a40; color: #b5bac1; border: none;
+            border-radius: 8px; cursor: pointer; font-size: 18px; flex-shrink: 0;
+        }
+        .attach-btn:hover { color: #fff; background: #404249; }
 
         /* ПРАВАЯ ПАНЕЛЬ УЧАСТНИКОВ */
-        .members-sidebar { width: 240px; background: #2b2d31; padding: 16px; border-left: 1px solid #1f2023; flex-shrink: 0; overflow-y: auto; }
-        .member { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 4px; margin-bottom: 4px; }
+        .members-sidebar {
+            width: 240px; background: #2b2d31; padding: 16px; border-left: 1px solid #1f2023;
+            overflow-y: auto; flex-shrink: 0; z-index: 150;
+        }
+        .member { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 6px; margin-bottom: 4px; }
         .member:hover { background: #35373c; }
 
-        /* МОДАЛКА НАСТРОЕК */
-        #settingsModal {
+        /* МОДАЛЬНЫЕ ОКНА */
+        .modal-overlay {
             display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
-            justify-content: center; align-items: center; z-index: 200;
+            justify-content: center; align-items: center; z-index: 400; padding: 16px;
         }
-        .mic-meter-bg { width: 100%; height: 10px; background: #1e1f22; border-radius: 5px; overflow: hidden; }
-        .mic-meter-fill { width: 0%; height: 100%; background: #2dc770; transition: width 0.08s; }
+
+        /* АДАПТАЦИЯ ПОД ТЕЛЕФОНЫ И УЗКИЕ ОКНА */
+        @media (max-width: 820px) {
+            .mobile-toggle { display: inline-flex; align-items: center; justify-content: center; }
+            .sidebar {
+                position: fixed; top: 0; bottom: 0; left: -280px; width: 270px;
+                transition: left 0.25s ease; box-shadow: 4px 0 16px rgba(0,0,0,0.5);
+            }
+            .sidebar.open { left: 0; }
+            .members-sidebar {
+                position: fixed; top: 0; bottom: 0; right: -260px; width: 250px;
+                transition: right 0.25s ease; box-shadow: -4px 0 16px rgba(0,0,0,0.5);
+            }
+            .members-sidebar.open { right: 0; }
+            .header { padding: 0 8px; }
+        }
     </style>
 </head>
 <body>
 
-    <!-- 1. ГЛАВНАЯ СТРАНИЦА (ЛЕНДИНГ) -->
-    <div id="landingScreen">
-        <div class="nav">
-            <div class="logo">🌊 WaveCord</div>
-            <button class="btn-pill btn-white" style="padding: 10px 22px; font-size: 14px;" onclick="openAuth()">Войти</button>
-        </div>
-        <div class="hero">
-            <h1>Представь себе место...</h1>
-            <p>...где можно общаться в текстовых каналах, созваниваться в групповых голосовых комнатах на 3 и более человек, делиться экраном и отправлять медиа прямо из браузера.</p>
-            <div class="hero-btns">
-                <button class="btn-pill btn-white" onclick="openAuth()">Открыть WaveCord в браузере</button>
-                <button class="btn-pill btn-dark" onclick="openAuth()">Создать аккаунт</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- 2. ЭКРАН ВХОДА И РЕГИСТРАЦИИ -->
+    <!-- ЭКРАН ВХОДА -->
     <div id="authScreen">
         <div class="auth-box">
-            <h2>Добро пожаловать!</h2>
+            <h2>WaveCord</h2>
             <input type="email" id="authEmail" placeholder="Электронная почта">
             <input type="password" id="authPass" placeholder="Пароль (минимум 6 символов)">
             <input type="text" id="regNick" placeholder="Никнейм (только при регистрации)">
             <button class="btn" onclick="login()">Войти</button>
             <button class="btn btn-sec" onclick="register()">Зарегистрироваться</button>
-            <button class="btn btn-sec" style="background: transparent; color: #949ba4;" onclick="closeAuth()">← На главную</button>
             <div id="authError" style="color: #fa777c; font-size: 13px; text-align: center;"></div>
         </div>
     </div>
 
-    <!-- 3. НАСТРОЙКИ ПРОФИЛЯ И МИКРОФОНА -->
-    <div id="settingsModal">
+    <!-- НАСТРОЙКИ ПРОФИЛЯ И МИКРОФОНА -->
+    <div id="settingsModal" class="modal-overlay">
         <div class="auth-box">
-            <h2>Настройки профиля и звука</h2>
+            <h2>Настройки</h2>
             <label style="font-size: 12px; color: #b5bac1;">Ваш никнейм:</label>
             <input type="text" id="editNick" placeholder="Никнейм">
             <label style="font-size: 12px; color: #b5bac1;">Ссылка на аватар (URL):</label>
             <input type="text" id="editAvatar" placeholder="https://...">
-
-            <label style="font-size: 12px; color: #b5bac1;">Устройство ввода (Микрофон):</label>
-            <select id="micSelect" onchange="restartMicTest()"></select>
-            <div style="font-size: 11px; color: #949ba4;">Проверка микрофона (скажите что-нибудь):</div>
-            <div class="mic-meter-bg"><div id="micTestBar" class="mic-meter-fill"></div></div>
-
-            <button class="btn" onclick="saveProfile()">Сохранить изменения</button>
-            <button class="btn btn-sec" onclick="closeSettings()">Закрыть</button>
+            <label style="font-size: 12px; color: #b5bac1;">Микрофон:</label>
+            <select id="micSelect" style="padding: 10px; border-radius: 6px; background: #1e1f22; color: #fff; border: 1px solid #3f4147;"></select>
+            <button class="btn" onclick="saveProfile()">Сохранить</button>
+            <button class="btn btn-sec" onclick="document.getElementById('settingsModal').style.display='none'">Закрыть</button>
         </div>
     </div>
 
-    <!-- 4. ОСНОВНОЕ ПРИЛОЖЕНИЕ -->
+    <!-- ОСНОВНОЙ ИНТЕРФЕЙС -->
     <div id="appScreen">
-        <div class="sidebar">
-            <div style="display: flex; flex-direction: column; overflow: hidden; flex-grow: 1;">
+        <div id="mobileBackdrop" onclick="closeMobilePanels()"></div>
+
+        <!-- ЛЕВАЯ ШТОРКА (КАНАЛЫ И ГОЛОС) -->
+        <div class="sidebar" id="leftSidebar">
+            <div style="display: flex; flex-direction: column; flex-grow: 1; overflow: hidden;">
                 <div class="header">
-                    <span>🌊 WaveCord</span>
-                    <button class="icon-btn" title="На главную" onclick="showLanding()">🏠</button>
+                    <span>WaveCord Сервер</span>
+                    <button class="mobile-toggle" onclick="closeMobilePanels()">✕</button>
                 </div>
                 <div class="channels">
                     <div class="cat">Текстовые каналы</div>
-                    <div class="channel active"># основной</div>
+                    <div class="channel active" onclick="closeMobilePanels()"><span># основной</span></div>
 
                     <div class="cat">Голосовые каналы (3+ чел.)</div>
-                    <div class="channel" id="voiceChannelBtn" onclick="toggleVoiceRoom()">
+                    <div class="channel" id="voiceChannelBtn" onclick="joinVoiceRoom()">
                         <span>🔊 Общая комната</span>
-                        <span id="voiceCountBadge" style="font-size: 11px; background: #1e1f22; padding: 2px 6px; border-radius: 10px;">0</span>
+                        <span id="voiceCountBadge" style="background:#1e1f22; padding:2px 7px; border-radius:10px; font-size:12px;">0</span>
                     </div>
-                    <div id="voiceRoomUsers" class="voice-users-list"></div>
+                    <div class="voice-users" id="voiceRoomUsers"></div>
                 </div>
             </div>
 
-            <!-- ПАНЕЛЬ АКТИВНОГО ГОЛОСОВОГО КАНАЛА -->
-            <div id="voicePanel">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <span style="color: #2dc770; font-weight: bold; font-size: 13px;">🔊 Голосовая связь</span>
-                    <span id="voiceTimer" style="font-size: 11px; color: #949ba4;">В комнате</span>
-                </div>
-                <div id="peerStatusList" class="peer-status-list"></div>
-                <div class="voice-controls">
-                    <button id="muteBtn" class="btn btn-sec" onclick="toggleMute()">🎤 Микр</button>
-                    <button id="screenBtn" class="btn btn-sec" onclick="toggleScreenShare()">🖥️ Экран</button>
-                    <button class="btn btn-red" onclick="leaveVoiceRoom()">Выйти</button>
-                </div>
-            </div>
-
-            <!-- ПРОФИЛЬ ПОЛЬЗОВАТЕЛЯ -->
-            <div class="user-panel">
-                <div class="user-info">
-                    <img id="myAvatar" src="" class="avatar">
-                    <div style="overflow: hidden;">
-                        <div id="myNick" style="font-weight: bold; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Ник</div>
-                        <div style="font-size: 11px; color: #2dc770;">● В сети</div>
+            <div>
+                <div id="voiceControlPanel">
+                    <div class="voice-status-row">
+                        <span style="color: #2dc770; font-weight: bold;">● Голосовая связь</span>
+                        <span id="voiceNetStatus" style="color: #949ba4;">В комнате</span>
+                    </div>
+                    <div class="voice-btns">
+                        <button id="muteBtn" class="btn-sec" onclick="toggleMute()">🎤 Микр</button>
+                        <button id="screenBtn" class="btn-sec" onclick="toggleScreenShare()">🖥️ Экран</button>
+                        <button class="btn-danger" onclick="leaveVoiceRoom()">Выйти</button>
                     </div>
                 </div>
-                <div>
-                    <button class="icon-btn" title="Настройки" onclick="openSettings()">⚙️</button>
-                    <button class="icon-btn" title="Выйти из аккаунта" onclick="logout()">🚪</button>
+
+                <div class="user-panel">
+                    <div class="user-info">
+                        <img id="myAvatar" src="" class="avatar">
+                        <div style="overflow: hidden;">
+                            <div id="myNick" style="font-weight: bold; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Ник</div>
+                            <div style="font-size: 11px; color: #2dc770;">● В сети</div>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 2px;">
+                        <button class="icon-btn" title="Настройки" onclick="openSettings()">⚙️</button>
+                        <button class="icon-btn" title="Выйти" onclick="logout()">🚪</button>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- ЦЕНТР: ДЕМОНСТРАЦИЯ ЭКРАНА И ЧАТ -->
+        <!-- ЦЕНТРАЛЬНЫЙ ЧАТ -->
         <div class="chat-area">
             <div class="header">
-                <span># основной</span>
-                <span style="font-size: 12px; color: #949ba4; font-weight: normal;">Нажмите «🔊 Общая комната» слева для группового звонка</span>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <button class="mobile-toggle" onclick="openLeftSidebar()">☰</button>
+                    <span># основной</span>
+                </div>
+                <button class="mobile-toggle" onclick="openRightSidebar()">👥</button>
             </div>
 
-            <div id="streamContainer">
-                <div class="stream-bar">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span class="live-badge">В ЭФИРЕ</span>
-                        <span id="streamerName" style="font-size: 13px; font-weight: bold; color: #fff;">Демонстрация экрана</span>
-                    </div>
-                    <button class="btn btn-sec" style="padding: 4px 10px; font-size: 12px;" onclick="fullscreenStream()">⛶ На весь экран</button>
+            <div id="screenShareBox">
+                <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 13px;">
+                    <span style="color: #fa777c; font-weight: bold;">● В ЭФИРЕ: Демонстрация экрана</span>
+                    <button class="btn-sec" style="padding: 4px 10px; border-radius: 4px; border: none; color: #fff; cursor: pointer;" onclick="document.getElementById('remoteScreenVideo').requestFullscreen()">⛶ На весь экран</button>
                 </div>
                 <video id="remoteScreenVideo" autoplay playsinline></video>
             </div>
@@ -263,19 +255,21 @@
 
             <div class="input-box">
                 <input type="file" id="mediaInput" accept="image/*,video/*,audio/*" style="display: none;" onchange="uploadAndSendMedia(this)">
-                <button type="button" class="btn btn-sec" style="padding: 12px 16px; border-radius: 8px;" onclick="document.getElementById('mediaInput').click()" title="Отправить фото, видео или аудио с устройства">📎</button>
-                <input type="text" id="msgInput" placeholder="Написать сообщение в #основной...">
+                <button type="button" class="attach-btn" onclick="document.getElementById('mediaInput').click()" title="Прикрепить медиа">📎</button>
+                <input type="text" id="msgInput" placeholder="Написать в #основной...">
             </div>
         </div>
 
-        <!-- ПРАВАЯ ПАНЕЛЬ: ВСЕ УЧАСТНИКИ В СЕТИ -->
-        <div class="members-sidebar">
-            <div class="cat" style="margin-top: 0;">В сети — <span id="onlineCount">0</span></div>
+        <!-- ПРАВАЯ ШТОРКА (УЧАСТНИКИ ОНЛАЙН) -->
+        <div class="members-sidebar" id="rightSidebar">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <div class="cat" style="margin: 0;">В сети — <span id="onlineCount">0</span></div>
+                <button class="mobile-toggle" onclick="closeMobilePanels()">✕</button>
+            </div>
             <div id="onlineList"></div>
         </div>
     </div>
 
-    <!-- Контейнер для скрытых аудиоплееров каждого собеседника -->
     <div id="remoteAudiosContainer" style="display: none;"></div>
 
     <script>
@@ -286,60 +280,51 @@
             iceServers: [
                 { urls: "stun:stun.l.google.com:19302" },
                 { urls: "stun:stun1.l.google.com:19302" },
-                {
-                    urls: "turn:openrelay.metered.ca:80",
-                    username: "openrelayproject",
-                    credential: "openrelayproject"
-                },
-                {
-                    urls: "turn:openrelay.metered.ca:443",
-                    username: "openrelayproject",
-                    credential: "openrelayproject"
-                },
-                {
-                    urls: "turn:openrelay.metered.ca:443?transport=tcp",
-                    username: "openrelayproject",
-                    credential: "openrelayproject"
-                }
+                { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
+                { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
+                { urls: "turn:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" }
             ],
             iceCandidatePoolSize: 6
         };
 
         const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
         let currentUser = null;
-        let userProfile = { nick: "Игрок", avatar: "" };
+        let userProfile = { nick: "Участник", avatar: "" };
         let appInitialized = false;
-        let roomChannel = null;
-        let onlineUsersMap = {};
 
-        // Состояние группового голосового канала (WebRTC Mesh)
-        let inVoiceRoom = false;
+        let roomChannel = null;
+        let inVoice = false;
+        let isMuted = false;
         let localStream = null;
         let screenStream = null;
-        let isMuted = false;
         let selectedMicId = "";
-        let peers = {}; // { peerUid: { pc: RTCPeerConnection, iceQueue: [], nick: string } }
-        let audioCtx = null;
-        let micTestStream = null;
-        let micTestAnim = null;
+        const peers = {};
+        const pendingCandidates = {};
 
         function makeDefaultAvatar(nick) {
             const letter = (nick || "U").charAt(0).toUpperCase();
-            const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><rect width='80' height='80' fill='%235865f2'/><text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='sans-serif' font-size='36' font-weight='bold'>" + letter + "</text></svg>";
-            return "data:image/svg+xml;utf8," + svg;
+            const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" rx="40" fill="#5865f2"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#fff" font-family="sans-serif" font-size="36" font-weight="bold">' + letter + '</text></svg>';
+            return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
         }
 
-        function openAuth() {
-            if (currentUser) {
-                document.getElementById("landingScreen").style.display = "none";
-                document.getElementById("appScreen").style.display = "flex";
-            } else {
-                document.getElementById("authScreen").style.display = "flex";
-            }
+        // МОБИЛЬНЫЕ ШТОРКИ
+        function openLeftSidebar() {
+            closeMobilePanels();
+            document.getElementById("leftSidebar").classList.add("open");
+            document.getElementById("mobileBackdrop").classList.add("active");
         }
-        function closeAuth() { document.getElementById("authScreen").style.display = "none"; }
-        function showLanding() { document.getElementById("landingScreen").style.display = "flex"; }
+        function openRightSidebar() {
+            closeMobilePanels();
+            document.getElementById("rightSidebar").classList.add("open");
+            document.getElementById("mobileBackdrop").classList.add("active");
+        }
+        function closeMobilePanels() {
+            document.getElementById("leftSidebar").classList.remove("open");
+            document.getElementById("rightSidebar").classList.remove("open");
+            document.getElementById("mobileBackdrop").classList.remove("active");
+        }
 
+        // АВТОРИЗАЦИЯ
         async function register() {
             const email = document.getElementById("authEmail").value.trim();
             const pass = document.getElementById("authPass").value;
@@ -348,16 +333,12 @@
             if (!email || !pass) { errBox.innerText = "Введите почту и пароль"; return; }
 
             const { data, error } = await sb.auth.signUp({ email: email, password: pass });
-            if (error) {
-                errBox.style.color = "#fa777c";
-                errBox.innerText = error.message;
-                return;
-            }
-            if (data.user) {
-                const avatar = makeDefaultAvatar(nick);
-                await sb.from("profiles").upsert({ id: data.user.id, nick: nick, avatar: avatar });
+            if (error) { errBox.style.color = "#fa777c"; errBox.innerText = error.message; return; }
+
+            if (data && data.user) {
+                await sb.from("profiles").upsert({ id: data.user.id, nick: nick, avatar: makeDefaultAvatar(nick) });
                 errBox.style.color = "#2dc770";
-                errBox.innerText = "Аккаунт создан! Нажмите «Войти» (или подтвердите почту, если пришло письмо).";
+                errBox.innerText = "Аккаунт создан! Проверьте почту или нажмите «Войти».";
             }
         }
 
@@ -366,14 +347,11 @@
             const pass = document.getElementById("authPass").value;
             const errBox = document.getElementById("authError");
             const { error } = await sb.auth.signInWithPassword({ email: email, password: pass });
-            if (error) {
-                errBox.style.color = "#fa777c";
-                errBox.innerText = error.message;
-            }
+            if (error) { errBox.style.color = "#fa777c"; errBox.innerText = error.message; }
         }
 
         async function logout() {
-            await leaveVoiceRoom();
+            leaveVoiceRoom();
             await sb.auth.signOut();
             location.reload();
         }
@@ -382,16 +360,14 @@
             if (session && session.user) {
                 currentUser = session.user;
                 document.getElementById("authScreen").style.display = "none";
-                document.getElementById("landingScreen").style.display = "none";
                 document.getElementById("appScreen").style.display = "flex";
                 if (!appInitialized) {
                     appInitialized = true;
                     initApp();
                 }
             } else {
-                currentUser = null;
+                document.getElementById("authScreen").style.display = "flex";
                 document.getElementById("appScreen").style.display = "none";
-                document.getElementById("landingScreen").style.display = "flex";
             }
         });
 
@@ -400,329 +376,225 @@
             if (data) {
                 userProfile = data;
             } else {
-                const fallbackNick = (currentUser.email || "User").split("@")[0];
+                const fallbackNick = currentUser.email ? currentUser.email.split("@")[0] : "Участник";
                 userProfile = { id: currentUser.id, nick: fallbackNick, avatar: makeDefaultAvatar(fallbackNick) };
                 await sb.from("profiles").upsert(userProfile);
             }
             document.getElementById("myNick").innerText = userProfile.nick;
             document.getElementById("myAvatar").src = userProfile.avatar || makeDefaultAvatar(userProfile.nick);
 
+            // Загрузка сообщений
             const msgBox = document.getElementById("messages");
             msgBox.innerHTML = "";
             const { data: msgs } = await sb.from("messages").select("*").order("id", { ascending: true }).limit(60);
             if (msgs) msgs.forEach(renderMsg);
 
-            sb.channel("chat-messages-feed")
+            sb.channel("wavecord-chat-feed")
                 .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, payload => {
                     renderMsg(payload.new);
-                })
-                .subscribe();
+                }).subscribe();
 
-            setupRoomChannel();
-        }
+            // Общий канал присутствия и сигналов WebRTC
+            roomChannel = sb.channel("global-discord-room", { config: { presence: { key: currentUser.id } } });
 
-        // ==========================================
-        // ЕДИНЫЙ КАНАЛ ПРИСУТСТВИЯ И ГРУППОВОГО ЗВОНКА
-        // ==========================================
-        function setupRoomChannel() {
-            roomChannel = sb.channel("global-discord-room", {
-                config: { presence: { key: currentUser.id } }
+            roomChannel.on("presence", { event: "sync" }, () => {
+                syncPresenceUI();
             });
 
-            roomChannel
-                .on("presence", { event: "sync" }, () => {
-                    const state = roomChannel.presenceState();
-                    onlineUsersMap = {};
-                    const onlineList = document.getElementById("onlineList");
-                    const voiceUsersList = document.getElementById("voiceRoomUsers");
-                    onlineList.innerHTML = "";
-                    voiceUsersList.innerHTML = "";
+            roomChannel.on("broadcast", { event: "webrtc-signal" }, ({ payload }) => {
+                if (payload.to === currentUser.id) {
+                    handleWebRTCSignal(payload);
+                }
+            });
 
-                    let totalOnline = 0;
-                    let totalInVoice = 0;
-                    const activeVoiceUids = new Set();
-
-                    for (const uid in state) {
-                        const u = state[uid][0];
-                        onlineUsersMap[uid] = u;
-                        totalOnline++;
-
-                        // Отрисовка в правом списке "В сети"
-                        const row = document.createElement("div");
-                        row.className = "member";
-                        const img = document.createElement("img");
-                        img.src = u.avatar || makeDefaultAvatar(u.nick);
-                        img.className = "avatar";
-                        img.style.cssText = "width:28px;height:28px;";
-                        const nameSpan = document.createElement("span");
-                        nameSpan.textContent = u.nick;
-                        nameSpan.style.cssText = "font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
-                        row.appendChild(img);
-                        row.appendChild(nameSpan);
-                        onlineList.appendChild(row);
-
-                        // Если пользователь сидит в голосовом канале
-                        if (u.inVoice) {
-                            totalInVoice++;
-                            activeVoiceUids.add(uid);
-
-                            const vItem = document.createElement("div");
-                            vItem.className = "voice-user-item";
-                            const vImg = document.createElement("img");
-                            vImg.src = u.avatar || makeDefaultAvatar(u.nick);
-                            const vName = document.createElement("span");
-                            vName.textContent = u.nick + (u.muted ? " 🔇" : "");
-                            vItem.appendChild(vImg);
-                            vItem.appendChild(vName);
-                            voiceUsersList.appendChild(vItem);
-
-                            // Логика Mesh: если мы тоже в комнате, подключаемся к каждому участнику
-                            if (inVoiceRoom && uid !== currentUser.id && !peers[uid]) {
-                                // Чтобы не было встречного дубля offer, инициирует тот, чей UID лексикографически меньше
-                                if (currentUser.id < uid) {
-                                    createPeerConnection(uid, u.nick, true);
-                                }
-                            }
-                        }
-                    }
-
-                    document.getElementById("onlineCount").innerText = totalOnline;
-                    document.getElementById("voiceCountBadge").innerText = totalInVoice;
-
-                    // Закрываем соединения с теми, кто вышел из голосового канала
-                    for (const peerUid in peers) {
-                        if (!activeVoiceUids.has(peerUid) || !inVoiceRoom) {
-                            closePeerConnection(peerUid);
-                        }
-                    }
-                    updatePeerStatusUI();
-                })
-                .on("broadcast", { event: "webrtc-signal" }, ({ payload }) => {
-                    if (payload.to !== currentUser.id) return;
-                    handleSignaling(payload);
-                })
-                .subscribe(async (status) => {
-                    if (status === "SUBSCRIBED") {
-                        await trackMyPresence();
-                    }
-                });
+            roomChannel.subscribe(async (status) => {
+                if (status === "SUBSCRIBED") {
+                    await trackPresence();
+                }
+            });
         }
 
-        async function trackMyPresence() {
+        async function trackPresence() {
             if (!roomChannel || !currentUser) return;
             await roomChannel.track({
                 uid: currentUser.id,
                 nick: userProfile.nick,
-                avatar: userProfile.avatar,
-                inVoice: inVoiceRoom,
-                muted: isMuted
+                avatar: userProfile.avatar || makeDefaultAvatar(userProfile.nick),
+                inVoice: inVoice
             });
         }
 
-        // ==========================================
-        // ЗВУКОВЫЕ ЭФФЕКТЫ (ВХОД / ВЫХОД)
-        // ==========================================
-        function playTone(freq1, freq2) {
+        function syncPresenceUI() {
+            const state = roomChannel.presenceState();
+            const onlineList = document.getElementById("onlineList");
+            const voiceUsersBox = document.getElementById("voiceRoomUsers");
+            onlineList.innerHTML = "";
+            voiceUsersBox.innerHTML = "";
+
+            let onlineTotal = 0;
+            let voiceTotal = 0;
+            const activeVoiceUids = new Set();
+
+            for (const uid in state) {
+                const u = state[uid][0];
+                onlineTotal++;
+
+                const row = document.createElement("div");
+                row.className = "member";
+                const img = document.createElement("img");
+                img.className = "avatar";
+                img.style.width = "30px";
+                img.style.height = "30px";
+                img.src = u.avatar || makeDefaultAvatar(u.nick);
+                const name = document.createElement("span");
+                name.style.cssText = "font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;";
+                name.textContent = u.nick;
+                row.appendChild(img);
+                row.appendChild(name);
+                onlineList.appendChild(row);
+
+                if (u.inVoice) {
+                    voiceTotal++;
+                    activeVoiceUids.add(u.uid);
+
+                    const vItem = document.createElement("div");
+                    vItem.className = "voice-user-item";
+                    const vImg = document.createElement("img");
+                    vImg.src = u.avatar || makeDefaultAvatar(u.nick);
+                    const vName = document.createElement("span");
+                    vName.textContent = u.nick;
+                    vItem.appendChild(vImg);
+                    vItem.appendChild(vName);
+                    voiceUsersBox.appendChild(vItem);
+
+                    if (inVoice && u.uid !== currentUser.id && !peers[u.uid]) {
+                        if (currentUser.id < u.uid) {
+                            createPeerConnection(u.uid, true);
+                        }
+                    }
+                }
+            }
+
+            document.getElementById("onlineCount").innerText = onlineTotal;
+            document.getElementById("voiceCountBadge").innerText = voiceTotal;
+
+            for (const peerUid in peers) {
+                if (!activeVoiceUids.has(peerUid) || !inVoice) {
+                    closePeer(peerUid);
+                }
+            }
+        }
+
+        // ГОЛОСОВАЯ КОМНАТА (3+ ЧЕЛОВЕК)
+        function playBeep(freq, dur) {
             try {
-                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                if (audioCtx.state === "suspended") audioCtx.resume();
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = "sine";
-                osc.frequency.setValueAtTime(freq1, audioCtx.currentTime);
-                osc.frequency.setValueAtTime(freq2, audioCtx.currentTime + 0.12);
-                gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.12, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
                 osc.connect(gain);
-                gain.connect(audioCtx.destination);
+                gain.connect(ctx.destination);
                 osc.start();
-                osc.stop(audioCtx.currentTime + 0.3);
+                osc.stop(ctx.currentTime + dur);
             } catch (e) {}
         }
 
-        // ==========================================
-        // ГРУППОВОЙ ГОЛОСОВОЙ КАНАЛ (3+ УЧАСТНИКОВ)
-        // ==========================================
-        async function toggleVoiceRoom() {
-            if (inVoiceRoom) return;
+        async function joinVoiceRoom() {
+            if (inVoice) return;
             try {
                 const audioConstraints = {
                     echoCancellation: true,
                     noiseSuppression: false,
-                    autoGainControl: false,
-                    sampleRate: 48000,
-                    channelCount: 1
+                    autoGainControl: false
                 };
                 if (selectedMicId) audioConstraints.deviceId = { exact: selectedMicId };
                 localStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false });
-            } catch (err) {
-                // Если микрофона нет — создаём тихий поток, чтобы всё равно слышать всех в комнате
-                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                const dest = audioCtx.createMediaStreamDestination();
-                localStream = dest.stream;
+            } catch (e) {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const dst = ctx.createMediaStreamDestination();
+                localStream = dst.stream;
             }
 
-            inVoiceRoom = true;
+            inVoice = true;
             isMuted = false;
             document.getElementById("muteBtn").innerText = "🎤 Микр";
-            document.getElementById("muteBtn").className = "btn btn-sec";
-            document.getElementById("voicePanel").style.display = "flex";
+            document.getElementById("muteBtn").className = "btn-sec";
+            document.getElementById("voiceControlPanel").style.display = "flex";
             document.getElementById("voiceChannelBtn").classList.add("active");
-
-            playTone(440, 587.33); // Звук входа в комнату
-            await trackMyPresence();
+            playBeep(520, 0.2);
+            await trackPresence();
+            syncPresenceUI();
         }
 
         async function leaveVoiceRoom() {
-            if (!inVoiceRoom) return;
-            inVoiceRoom = false;
-
+            if (!inVoice) return;
+            inVoice = false;
             if (screenStream) {
                 screenStream.getTracks().forEach(t => t.stop());
                 screenStream = null;
-                document.getElementById("screenBtn").innerText = "🖥️ Экран";
-                document.getElementById("screenBtn").className = "btn btn-sec";
             }
-
             if (localStream) {
                 localStream.getTracks().forEach(t => t.stop());
                 localStream = null;
             }
-
             for (const uid in peers) {
-                closePeerConnection(uid);
+                closePeer(uid);
             }
-
-            document.getElementById("voicePanel").style.display = "none";
+            document.getElementById("voiceControlPanel").style.display = "none";
             document.getElementById("voiceChannelBtn").classList.remove("active");
-            document.getElementById("streamContainer").style.display = "none";
-            document.getElementById("remoteScreenVideo").srcObject = null;
-
-            playTone(587.33, 392.00); // Звук выхода из комнаты
-            await trackMyPresence();
+            document.getElementById("screenShareBox").style.display = "none";
+            playBeep(340, 0.2);
+            await trackPresence();
         }
 
-        function createPeerConnection(remoteUid, remoteNick, isInitiator) {
-            if (peers[remoteUid]) return peers[remoteUid].pc;
+        function toggleMute() {
+            if (!localStream) return;
+            isMuted = !isMuted;
+            localStream.getAudioTracks().forEach(t => { t.enabled = !isMuted; });
+            const btn = document.getElementById("muteBtn");
+            btn.innerText = isMuted ? "🔇 Выкл" : "🎤 Микр";
+            btn.className = isMuted ? "btn-danger" : "btn-sec";
+        }
 
-            const pc = new RTCPeerConnection(rtcConfig);
-            peers[remoteUid] = { pc: pc, iceQueue: [], nick: remoteNick || "Участник" };
-
-            // Добавляем наш микрофон
-            if (localStream) {
-                localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
-            }
-            // Если у нас уже включена демонстрация экрана — добавляем её новому участнику
+        async function toggleScreenShare() {
+            if (!inVoice) return;
+            const btn = document.getElementById("screenBtn");
             if (screenStream) {
-                screenStream.getTracks().forEach(track => pc.addTrack(track, screenStream));
+                screenStream.getTracks().forEach(t => t.stop());
+                screenStream = null;
+                btn.className = "btn-sec";
+                document.getElementById("screenShareBox").style.display = "none";
+                renegotiateAllPeers();
+                return;
             }
-
-            pc.onicecandidate = (e) => {
-                if (e.candidate) {
-                    sendSignal(remoteUid, { type: "ice", candidate: e.candidate });
-                }
-            };
-
-            pc.onconnectionstatechange = () => {
-                updatePeerStatusUI();
-            };
-
-            pc.ontrack = (e) => {
-                const stream = e.streams[0];
-                if (e.track.kind === "audio") {
-                    let audioEl = document.getElementById("audio-" + remoteUid);
-                    if (!audioEl) {
-                        audioEl = document.createElement("audio");
-                        audioEl.id = "audio-" + remoteUid;
-                        audioEl.autoplay = true;
-                        document.getElementById("remoteAudiosContainer").appendChild(audioEl);
-                    }
-                    audioEl.srcObject = stream;
-                    audioEl.play().catch(() => {});
-                } else if (e.track.kind === "video") {
-                    const videoEl = document.getElementById("remoteScreenVideo");
-                    videoEl.srcObject = stream;
-                    document.getElementById("streamerName").innerText = "Экран: " + (peers[remoteUid]?.nick || "Участник");
-                    document.getElementById("streamContainer").style.display = "flex";
-                    e.track.onended = () => {
-                        document.getElementById("streamContainer").style.display = "none";
-                        videoEl.srcObject = null;
-                    };
-                }
-            };
-
-            if (isInitiator) {
-                negotiateWithPeer(remoteUid);
-            }
-
-            updatePeerStatusUI();
-            return pc;
-        }
-
-        async function negotiateWithPeer(remoteUid) {
-            const peerObj = peers[remoteUid];
-            if (!peerObj) return;
             try {
-                const offer = await peerObj.pc.createOffer();
-                await peerObj.pc.setLocalDescription(offer);
-                sendSignal(remoteUid, { type: "offer", sdp: peerObj.pc.localDescription, nick: userProfile.nick });
-            } catch (err) {}
+                screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+                btn.className = "btn-success";
+                const vid = document.getElementById("remoteScreenVideo");
+                vid.srcObject = screenStream;
+                document.getElementById("screenShareBox").style.display = "flex";
+                screenStream.getVideoTracks()[0].onended = () => {
+                    if (screenStream) toggleScreenShare();
+                };
+                renegotiateAllPeers();
+            } catch (e) {}
         }
 
-        async function handleSignaling(payload) {
-            if (!inVoiceRoom) return;
-            const fromUid = payload.from;
-            const senderNick = payload.nick || onlineUsersMap[fromUid]?.nick || "Участник";
-
-            if (payload.type === "offer") {
-                const pc = createPeerConnection(fromUid, senderNick, false);
-                await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
-                await flushIceQueue(fromUid);
-                const answer = await pc.createAnswer();
-                await pc.setLocalDescription(answer);
-                sendSignal(fromUid, { type: "answer", sdp: pc.localDescription });
-            } else if (payload.type === "answer") {
-                const peerObj = peers[fromUid];
-                if (peerObj && peerObj.pc.signalingState !== "stable") {
-                    await peerObj.pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
-                    await flushIceQueue(fromUid);
-                }
-            } else if (payload.type === "ice") {
-                const peerObj = peers[fromUid];
-                if (!peerObj) return;
-                if (peerObj.pc.remoteDescription && peerObj.pc.remoteDescription.type) {
-                    await peerObj.pc.addIceCandidate(new RTCIceCandidate(payload.candidate)).catch(() => {});
-                } else {
-                    peerObj.iceQueue.push(payload.candidate);
-                }
-            } else if (payload.type === "screen-stopped") {
-                document.getElementById("streamContainer").style.display = "none";
-                document.getElementById("remoteScreenVideo").srcObject = null;
+        async function renegotiateAllPeers() {
+            for (const uid in peers) {
+                const pc = peers[uid];
+                pc.getSenders().forEach(s => pc.removeTrack(s));
+                if (localStream) localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+                if (screenStream) screenStream.getTracks().forEach(t => pc.addTrack(t, screenStream));
+                const offer = await pc.createOffer();
+                await pc.setLocalDescription(offer);
+                sendSignal(uid, { type: "offer", sdp: offer });
             }
-        }
-
-        async function flushIceQueue(remoteUid) {
-            const peerObj = peers[remoteUid];
-            if (!peerObj) return;
-            while (peerObj.iceQueue.length > 0) {
-                const cand = peerObj.iceQueue.shift();
-                await peerObj.pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
-            }
-        }
-
-        function closePeerConnection(remoteUid) {
-            const peerObj = peers[remoteUid];
-            if (peerObj) {
-                peerObj.pc.close();
-                delete peers[remoteUid];
-            }
-            const audioEl = document.getElementById("audio-" + remoteUid);
-            if (audioEl) audioEl.remove();
-            updatePeerStatusUI();
         }
 
         function sendSignal(targetUid, data) {
-            if (!roomChannel) return;
             roomChannel.send({
                 type: "broadcast",
                 event: "webrtc-signal",
@@ -730,124 +602,121 @@
             });
         }
 
-        function updatePeerStatusUI() {
-            const list = document.getElementById("peerStatusList");
-            list.innerHTML = "";
-            const keys = Object.keys(peers);
-            if (keys.length === 0) {
-                list.innerHTML = "<div style='font-size:11px; color:#949ba4;'>Вы пока один в комнате. Ждём друзей...</div>";
-                return;
-            }
-            keys.forEach(uid => {
-                const p = peers[uid];
-                const state = p.pc.connectionState;
-                const dot = state === "connected" ? "🟢" : (state === "failed" ? "🔴" : "🟡");
-                const div = document.createElement("div");
-                div.className = "peer-badge";
-                div.innerHTML = "<span>" + p.nick + "</span><span>" + dot + " " + state + "</span>";
-                list.appendChild(div);
-            });
-        }
+        async function createPeerConnection(targetUid, isInitiator) {
+            if (peers[targetUid]) return peers[targetUid];
+            const pc = new RTCPeerConnection(rtcConfig);
+            peers[targetUid] = pc;
 
-        async function toggleMute() {
-            if (!localStream) return;
-            isMuted = !isMuted;
-            localStream.getAudioTracks().forEach(t => t.enabled = !isMuted);
-            const btn = document.getElementById("muteBtn");
-            btn.innerText = isMuted ? "🔇 Выкл" : "🎤 Микр";
-            btn.className = isMuted ? "btn btn-red" : "btn btn-sec";
-            await trackMyPresence();
-        }
+            if (localStream) localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+            if (screenStream) screenStream.getTracks().forEach(t => pc.addTrack(t, screenStream));
 
-        // ==========================================
-        // ГРУППОВАЯ ДЕМОНСТРАЦИЯ ЭКРАНА
-        // ==========================================
-        async function toggleScreenShare() {
-            if (!inVoiceRoom) return;
-            if (screenStream) {
-                stopScreenShare();
-                return;
-            }
-            try {
-                screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
-                const videoEl = document.getElementById("remoteScreenVideo");
-                videoEl.srcObject = screenStream;
-                document.getElementById("streamerName").innerText = "Ваш экран (предпросмотр)";
-                document.getElementById("streamContainer").style.display = "flex";
-
-                const btn = document.getElementById("screenBtn");
-                btn.innerText = "🛑 Стоп";
-                btn.className = "btn btn-red";
-
-                for (const uid in peers) {
-                    screenStream.getTracks().forEach(track => peers[uid].pc.addTrack(track, screenStream));
-                    await negotiateWithPeer(uid);
+            pc.onicecandidate = (e) => {
+                if (e.candidate) {
+                    sendSignal(targetUid, { type: "candidate", candidate: e.candidate });
                 }
+            };
 
-                screenStream.getVideoTracks()[0].onended = () => stopScreenShare();
-            } catch (e) {}
-        }
-
-        async function stopScreenShare() {
-            if (!screenStream) return;
-            const tracks = screenStream.getTracks();
-            for (const uid in peers) {
-                const senders = peers[uid].pc.getSenders();
-                senders.forEach(s => {
-                    if (s.track && tracks.includes(s.track)) {
-                        peers[uid].pc.removeTrack(s);
+            pc.ontrack = (e) => {
+                const stream = e.streams[0];
+                if (e.track.kind === "video") {
+                    const vid = document.getElementById("remoteScreenVideo");
+                    vid.srcObject = stream;
+                    document.getElementById("screenShareBox").style.display = "flex";
+                    e.track.onended = () => {
+                        document.getElementById("screenShareBox").style.display = "none";
+                    };
+                } else if (e.track.kind === "audio") {
+                    let aud = document.getElementById("aud-" + targetUid);
+                    if (!aud) {
+                        aud = document.createElement("audio");
+                        aud.id = "aud-" + targetUid;
+                        aud.autoplay = true;
+                        document.getElementById("remoteAudiosContainer").appendChild(aud);
                     }
-                });
-                sendSignal(uid, { type: "screen-stopped" });
-                await negotiateWithPeer(uid);
+                    aud.srcObject = stream;
+                }
+            };
+
+            if (isInitiator) {
+                const offer = await pc.createOffer();
+                await pc.setLocalDescription(offer);
+                sendSignal(targetUid, { type: "offer", sdp: offer });
             }
-            tracks.forEach(t => t.stop());
-            screenStream = null;
-            document.getElementById("streamContainer").style.display = "none";
-            document.getElementById("remoteScreenVideo").srcObject = null;
-            const btn = document.getElementById("screenBtn");
-            btn.innerText = "🖥️ Экран";
-            btn.className = "btn btn-sec";
+            return pc;
         }
 
-        function fullscreenStream() {
-            const v = document.getElementById("remoteScreenVideo");
-            if (v.requestFullscreen) v.requestFullscreen();
+        async function handleWebRTCSignal(payload) {
+            if (!inVoice) return;
+            const fromUid = payload.from;
+            if (payload.type === "offer") {
+                const pc = await createPeerConnection(fromUid, false);
+                await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+                if (pendingCandidates[fromUid]) {
+                    for (const c of pendingCandidates[fromUid]) await pc.addIceCandidate(new RTCIceCandidate(c));
+                    delete pendingCandidates[fromUid];
+                }
+                const answer = await pc.createAnswer();
+                await pc.setLocalDescription(answer);
+                sendSignal(fromUid, { type: "answer", sdp: answer });
+            } else if (payload.type === "answer") {
+                const pc = peers[fromUid];
+                if (pc) {
+                    await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+                    if (pendingCandidates[fromUid]) {
+                        for (const c of pendingCandidates[fromUid]) await pc.addIceCandidate(new RTCIceCandidate(c));
+                        delete pendingCandidates[fromUid];
+                    }
+                }
+            } else if (payload.type === "candidate") {
+                const pc = peers[fromUid];
+                if (pc && pc.remoteDescription) {
+                    await pc.addIceCandidate(new RTCIceCandidate(payload.candidate));
+                } else {
+                    if (!pendingCandidates[fromUid]) pendingCandidates[fromUid] = [];
+                    pendingCandidates[fromUid].push(payload.candidate);
+                }
+            }
         }
 
-        // ==========================================
-        // ЧАТ И ОТПРАВКА МЕДИА С УСТРОЙСТВА
-        // ==========================================
+        function closePeer(uid) {
+            if (peers[uid]) {
+                peers[uid].close();
+                delete peers[uid];
+            }
+            const aud = document.getElementById("aud-" + uid);
+            if (aud) aud.remove();
+        }
+
+        // ЧАТ И ОТПРАВКА МЕДИА
         function renderMsg(m) {
             const box = document.getElementById("messages");
-            const msgDiv = document.createElement("div");
-            msgDiv.className = "msg";
+            const wrap = document.createElement("div");
+            wrap.className = "msg";
 
             const img = document.createElement("img");
-            img.src = m.avatar || makeDefaultAvatar(m.nick);
             img.className = "avatar";
+            img.src = m.avatar || makeDefaultAvatar(m.nick);
 
             const body = document.createElement("div");
-            const header = document.createElement("div");
-            header.className = "msg-header";
+            body.className = "msg-body";
 
+            const head = document.createElement("div");
+            head.className = "msg-header";
             const author = document.createElement("span");
             author.className = "msg-author";
             author.textContent = m.nick;
-
             const time = document.createElement("span");
             time.className = "msg-time";
             time.textContent = m.time || "";
-
-            header.appendChild(author);
-            header.appendChild(time);
-            body.appendChild(header);
+            head.appendChild(author);
+            head.appendChild(time);
+            body.appendChild(head);
 
             if (m.text) {
-                const textDiv = document.createElement("div");
-                textDiv.className = "msg-text";
-                textDiv.textContent = m.text;
-                body.appendChild(textDiv);
+                const txt = document.createElement("div");
+                txt.className = "msg-text";
+                txt.textContent = m.text;
+                body.appendChild(txt);
             }
 
             if (m.media_url) {
@@ -855,26 +724,26 @@
                     const vid = document.createElement("video");
                     vid.src = m.media_url;
                     vid.controls = true;
-                    vid.style.cssText = "max-width: 340px; border-radius: 8px; margin-top: 6px; display: block;";
+                    vid.style.cssText = "max-width: 100%; max-height: 280px; border-radius: 8px; margin-top: 6px; display: block;";
                     body.appendChild(vid);
                 } else if (m.media_type && m.media_type.startsWith("audio/")) {
                     const aud = document.createElement("audio");
                     aud.src = m.media_url;
                     aud.controls = true;
-                    aud.style.cssText = "margin-top: 6px; display: block;";
+                    aud.style.cssText = "max-width: 100%; margin-top: 6px; display: block;";
                     body.appendChild(aud);
                 } else {
                     const pic = document.createElement("img");
                     pic.src = m.media_url;
-                    pic.style.cssText = "max-width: 340px; max-height: 300px; border-radius: 8px; margin-top: 6px; display: block; cursor: pointer;";
+                    pic.style.cssText = "max-width: 100%; max-height: 280px; border-radius: 8px; margin-top: 6px; display: block; cursor: pointer;";
                     pic.onclick = () => window.open(m.media_url, "_blank");
                     body.appendChild(pic);
                 }
             }
 
-            msgDiv.appendChild(img);
-            msgDiv.appendChild(body);
-            box.appendChild(msgDiv);
+            wrap.appendChild(img);
+            wrap.appendChild(body);
+            box.appendChild(wrap);
             box.scrollTop = box.scrollHeight;
         }
 
@@ -883,12 +752,7 @@
                 const text = this.value.trim();
                 this.value = "";
                 const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-                await sb.from("messages").insert({
-                    nick: userProfile.nick,
-                    avatar: userProfile.avatar,
-                    text: text,
-                    time: time
-                });
+                await sb.from("messages").insert({ nick: userProfile.nick, avatar: userProfile.avatar, text: text, time: time });
             }
         });
 
@@ -899,15 +763,13 @@
 
             const ext = file.name.split(".").pop();
             const filePath = currentUser.id + "/" + Date.now() + "." + ext;
-
             const { error: uploadError } = await sb.storage.from("chat-media").upload(filePath, file);
             if (uploadError) {
-                return alert("Ошибка загрузки файла: " + uploadError.message);
+                alert("Ошибка загрузки: " + uploadError.message);
+                return;
             }
-
             const { data: urlData } = sb.storage.from("chat-media").getPublicUrl(filePath);
             const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-
             await sb.from("messages").insert({
                 nick: userProfile.nick,
                 avatar: userProfile.avatar,
@@ -918,82 +780,39 @@
             });
         }
 
-        // ==========================================
-        // НАСТРОЙКИ ПРОФИЛЯ И ВЫБОР МИКРОФОНА
-        // ==========================================
+        // НАСТРОЙКИ ПРОФИЛЯ И МИКРОФОНА
         async function openSettings() {
             document.getElementById("editNick").value = userProfile.nick;
             document.getElementById("editAvatar").value = userProfile.avatar.startsWith("data:") ? "" : userProfile.avatar;
-            document.getElementById("settingsModal").style.display = "flex";
-            await loadMicDevices();
-            await restartMicTest();
-        }
-
-        function closeSettings() {
-            document.getElementById("settingsModal").style.display = "none";
-            if (micTestAnim) cancelAnimationFrame(micTestAnim);
-            if (micTestStream) {
-                micTestStream.getTracks().forEach(t => t.stop());
-                micTestStream = null;
-            }
-        }
-
-        async function loadMicDevices() {
+            const sel = document.getElementById("micSelect");
+            sel.innerHTML = "<option value=''>Микрофон по умолчанию</option>";
             try {
-                await navigator.mediaDevices.getUserMedia({ audio: true }).then(s => s.getTracks().forEach(t => t.stop()));
                 const devices = await navigator.mediaDevices.enumerateDevices();
-                const select = document.getElementById("micSelect");
-                select.innerHTML = "";
                 devices.filter(d => d.kind === "audioinput").forEach((d, idx) => {
                     const opt = document.createElement("option");
                     opt.value = d.deviceId;
-                    opt.textContent = d.label || "Микрофон " + (idx + 1);
+                    opt.textContent = d.label || ("Микрофон " + (idx + 1));
                     if (d.deviceId === selectedMicId) opt.selected = true;
-                    select.appendChild(opt);
+                    sel.appendChild(opt);
                 });
             } catch (e) {}
-        }
-
-        async function restartMicTest() {
-            selectedMicId = document.getElementById("micSelect").value;
-            if (micTestAnim) cancelAnimationFrame(micTestAnim);
-            if (micTestStream) micTestStream.getTracks().forEach(t => t.stop());
-
-            try {
-                const constraints = selectedMicId ? { audio: { deviceId: { exact: selectedMicId } } } : { audio: true };
-                micTestStream = await navigator.mediaDevices.getUserMedia(constraints);
-                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                const src = audioCtx.createMediaStreamSource(micTestStream);
-                const analyser = audioCtx.createAnalyser();
-                analyser.fftSize = 256;
-                src.connect(analyser);
-                const dataArray = new Uint8Array(analyser.frequencyBinCount);
-
-                const updateBar = () => {
-                    analyser.getByteFrequencyData(dataArray);
-                    let sum = 0;
-                    for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
-                    const avg = Math.min(100, Math.round((sum / dataArray.length) * 2.2));
-                    document.getElementById("micTestBar").style.width = avg + "%";
-                    micTestAnim = requestAnimationFrame(updateBar);
-                };
-                updateBar();
-            } catch (e) {}
+            document.getElementById("settingsModal").style.display = "flex";
         }
 
         async function saveProfile() {
             const nick = document.getElementById("editNick").value.trim();
             const avatarInput = document.getElementById("editAvatar").value.trim();
-            if (!nick) return alert("Ник не может быть пустым!");
+            selectedMicId = document.getElementById("micSelect").value;
+            if (!nick) { alert("Введите никнейм"); return; }
 
-            const newAvatar = avatarInput || (userProfile.avatar.startsWith("data:") ? makeDefaultAvatar(nick) : userProfile.avatar);
+            const newAvatar = avatarInput || makeDefaultAvatar(nick);
             await sb.from("profiles").update({ nick: nick, avatar: newAvatar }).eq("id", currentUser.id);
             userProfile.nick = nick;
             userProfile.avatar = newAvatar;
             document.getElementById("myNick").innerText = nick;
             document.getElementById("myAvatar").src = newAvatar;
-            await trackMyPresence();
-            closeSettings();
+            document.getElementById("settingsModal").style.display = "none";
+            await trackPresence();
         }
     </script>
 </body>
