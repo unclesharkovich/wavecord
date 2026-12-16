@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WaveCord — Твоё место для общения и голоса</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: #1e1f22; color: #dbdee1; overflow-x: hidden; }
+
+        /* 1. ГЛАВНАЯ СТРАНИЦА (ЛЕНДИНГ КАК У DISCORD) */
+        #landingScreen {
+            min-height: 100vh;
+            background: radial-gradient(circle at 20% 20%, #5865f2 0%, #3c45a5 35%, #1e1f22 90%);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .nav-bar {
+            max-width: 1180px; width: 100%; margin: 0 auto; padding: 24px 32px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .brand {
+            display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 800; letter-spacing: 0.5px;
+        }
+        .brand-icon {
+            width: 38px; height: 38px; background: #fff; color: #5865f2; border-radius: 12px;
+            display: flex; justify-content: center; align-items: center; font-size: 20px;
+        }
+        .nav-links { display: flex; gap: 28px; font-weight: 600; font-size: 15px; color: #e0e3ff; }
+        .nav-links a { color: inherit; text-decoration: none; cursor: pointer; }
+        .nav-links a:hover { text-decoration: underline; }
+        .btn-pill {
+            background: #fff; color: #23272a; border: none; padding: 10px 20px;
+            border-radius: 24px; font-weight: 700; font-size: 14px; cursor: pointer; transition: 0.2s;
+        }
+        .btn-pill:hover { color: #5865f2; box-shadow: 0 8px 20px rgba(0,0,0,0.25); transform: translateY(-1px); }
+
+        .hero {
+            max-width: 900px; margin: 40px auto; padding: 0 24px; text-align: center;
+        }
+        .hero h1 {
+            font-size: 52px; font-weight: 900; line-height: 1.1; text-transform: uppercase;
+            margin-bottom: 24px; letter-spacing: -0.5px;
+        }
+        .hero p {
+            font-size: 18px; line-height: 1.6; color: #e3e5e8; max-width: 680px; margin: 0 auto 36px;
+        }
+        .hero-actions { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; }
+        .btn-hero-main {
+            background: #fff; color: #23272a; border: none; padding: 16px 32px;
+            border-radius: 28px; font-size: 17px; font-weight: 700; cursor: pointer; transition: 0.2s;
+        }
+        .btn-hero-main:hover { color: #5865f2; box-shadow: 0 10px 25px rgba(0,0,0,0.3); transform: translateY(-2px); }
+        .btn-hero-dark {
+            background: #23272a; color: #fff; border: none; padding: 16px 32px;
+            border-radius: 28px; font-size: 17px; font-weight: 700; cursor: pointer; transition: 0.2s;
+        }
+        .btn-hero-dark:hover { background: #313338; box-shadow: 0 10px 25px rgba(0,0,0,0.3); transform: translateY(-2px); }
+
+        .features {
+            max-width: 1100px; margin: 20px auto 60px; padding: 0 24px;
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;
+        }
+        .feature-card {
+            background: rgba(30, 31, 34, 0.75); backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 24px;
+        }
+        .feature-card h3 { font-size: 19px; margin-bottom: 10px; color: #fff; }
+        .feature-card p { font-size: 14px; color: #b5bac1; line-height: 1.5; }
+
+        /* 2. ЭКРАН АВТОРИЗАЦИИ */
+        #authScreen {
+            display: none; position: fixed; inset: 0;
+            background: radial-gradient(circle at center, #3c45a5 0%, #1e1f22 100%);
+            justify-content: center; align-items: center; z-index: 100;
+        }
+        .auth-box {
+            background: #313338; padding: 32px; border-radius: 8px; width: 400px; max-width: 92vw;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4); display: flex; flex-direction: column; gap: 14px;
+        }
+        .auth-box h2 { color: #fff; text-align: center; margin-bottom: 4px; }
+        .auth-box input, .auth-box select {
+            padding: 10px; border-radius: 4px; border: 1px solid #1e1f22;
+            background: #1e1f22; color: #fff; outline: none; width: 100%;
+        }
+        .btn {
+            padding: 10px; background: #5865f2; color: #fff; border: none;
+            border-radius: 4px; cursor: pointer; font-weight: bold; transition: 0.2s;
+        }
+        .btn:hover { background: #4752c4; }
+        .btn-sec { background: #4e5058; }
+        .btn-sec:hover { background: #6d6f78; }
+        .btn-green { background: #248046; }
+        .btn-green:hover { background: #1a6334; }
+
+        /* 3. ОСНОВНОЙ ИНТЕРФЕЙС МЕССЕНДЖЕРА */
+        #appScreen { display: none; height: 100vh; width: 100vw; overflow: hidden; }
+        .sidebar { width: 260px; background: #2b2d31; display: flex; flex-direction: column; justify-content: space-between; flex-shrink: 0; }
+        .header { height: 48px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; font-weight: bold; border-bottom: 1px solid #1f2023; color: #fff; flex-shrink: 0; }
+        .channels { padding: 12px 8px; flex-grow: 1; }
+        .cat { font-size: 12px; text-transform: uppercase; color: #949ba4; margin: 10px 8px 4px; font-weight: bold; }
+        .channel { padding: 8px; border-radius: 4px; background: #404249; color: #fff; cursor: pointer; }
+
+        /* ПАНЕЛЬ АКТИВНОГО ЗВОНКА */
+        .call-panel {
+            display: none; background: #1e1f22; padding: 10px; border-top: 1px solid #1f2023;
+            flex-direction: column; gap: 8px;
+        }
+        .call-status { font-size: 12px; color: #2dc770; font-weight: bold; }
+        .call-substatus { font-size: 11px; color: #b5bac1; }
+        .meter-wrap { width: 100%; height: 6px; background: #2b2d31; border-radius: 3px; overflow: hidden; }
+        .meter-bar { height: 100%; width: 0%; background: #2dc770; transition: width 0.08s; }
+        .call-controls { display: flex; gap: 6px; flex-wrap: wrap; }
+        .btn-hangup { background: #da373c; padding: 6px; font-size: 12px; flex: 1; }
+        .btn-hangup:hover { background: #a1282c; }
+
+        /* БАННЕР ВХОДЯЩЕГО ЗВОНКА */
+        #incomingCallBanner {
+            display: none; position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            background: #1e1f22; border: 2px solid #248046; border-radius: 10px;
+            padding: 16px 24px; z-index: 300; box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+            align-items: center; gap: 16px;
+        }
+
+        .user-panel {
+            background: #232428; padding: 10px; display: flex; align-items: center;
+            justify-content: space-between; border-top: 1px solid #1f2023;
+        }
+        .user-info { display: flex; align-items: center; gap: 8px; overflow: hidden; }
+        .avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: #5865f2; flex-shrink: 0; }
+        .icon-btn { background: none; border: none; color: #b5bac1; cursor: pointer; font-size: 16px; padding: 4px; }
+        .icon-btn:hover { color: #fff; }
+
+        /* ЗОНА ЧАТА + ДЕМОНСТРАЦИЯ ЭКРАНА */
+        .chat-area { flex-grow: 1; display: flex; flex-direction: column; background: #313338; min-width: 0; }
+
+        #screenShareBox {
+            display: none;
+            background: #111214;
+            border-bottom: 1px solid #1f2023;
+            padding: 12px 16px;
+            flex-direction: column;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        .screen-top-bar {
+            display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #fff;
+        }
+        .live-badge {
+            background: #da373c; color: #fff; font-size: 11px; font-weight: bold;
+            padding: 2px 8px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        #screenVideo {
+            width: 100%;
+            max-height: 46vh;
+            background: #000;
+            border-radius: 8px;
+            object-fit: contain;
+        }
+
+        .messages { flex-grow: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+        .msg { display: flex; gap: 14px; }
+        .msg-header { display: flex; align-items: baseline; gap: 8px; }
+        .msg-author { font-weight: bold; color: #fff; }
+        .msg-time { font-size: 11px; color: #949ba4; }
+        
+        .input-box { padding: 0 16px 20px; display: flex; gap: 10px; align-items: center; }
+        .input-box input[type="text"] { flex-grow: 1; padding: 12px 16px; background: #383a40; border: none; border-radius: 8px; color: #fff; outline: none; }
+        .attach-btn {
+            background: #383a40; color: #b5bac1; border: none; border-radius: 8px;
+            padding: 11px 14px; font-size: 18px; cursor: pointer; transition: 0.2s;
+        }
+        .attach-btn:hover { background: #4e5058; color: #fff; }
+
+        .members-sidebar { width: 240px; background: #2b2d31; padding: 16px; border-left: 1px solid #1f2023; flex-shrink: 0; }
+        .member { display: flex; align-items: center; justify-content: space-between; padding: 6px; border-radius: 4px; margin-bottom: 4px; }
+        .member:hover { background: #35373c; }
+        .call-btn { background: #248046; color: #fff; border: none; border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 12px; }
+        .call-btn:hover { background: #1a6334; }
+
+        #settingsModal {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+            justify-content: center; align-items: center; z-index: 200;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. ГЛАВНАЯ СТРАНИЦА -->
+    <div id="landingScreen">
+        <nav class="nav-bar">
+            <div class="brand">
+                <div class="brand-icon">💬</div>
+                <span>WaveCord</span>
+            </div>
+            <div class="nav-links">
+                <a onclick="scrollToFeatures()">Возможности</a>
+                <a onclick="openAuth()">Голосовой чат</a>
+                <a onclick="openAuth()">Демонстрация экрана</a>
+            </div>
+            <button type="button" class="btn-pill" id="navLoginBtn" onclick="openAuth()">Войти</button>
+        </nav>
+
+        <section class="hero">
+            <h1>Представь себе место...</h1>
+            <p>...где легко общаться с друзьями каждый день, созваниваться и стримить свой экран в HD прямо в браузере без блокировок и лишних программ.</p>
+            <div class="hero-actions">
+                <button type="button" class="btn-hero-main" onclick="openAuth()">🚀 Открыть в браузере</button>
+                <button type="button" class="btn-hero-dark" onclick="openAuth()">Создать аккаунт</button>
+            </div>
+        </section>
+
+        <section class="features" id="featuresSection">
+            <div class="feature-card">
+                <h3>🎙️ Голосовые звонки в 1 клик</h3>
+                <p>Прямое P2P-соединение через WebRTC с выбором микрофона, рингтоном и минимальной задержкой.</p>
+            </div>
+            <div class="feature-card">
+                <h3>🖥️ Демонстрация экрана</h3>
+                <p>Делись окном игры, браузера или всем рабочим столом со звуком вкладки прямо во время звонка.</p>
+            </div>
+            <div class="feature-card">
+                <h3>📎 Медиа и свой профиль</h3>
+                <p>Отправляй фото, видео и голосовые файлы прямо с устройства, настраивай никнейм и аватар.</p>
+            </div>
+        </section>
+    </div>
+
+    <!-- 2. ЭКРАН АВТОРИЗАЦИИ -->
+    <div id="authScreen">
+        <div class="auth-box">
+            <h2>С возвращением!</h2>
+            <p style="font-size: 13px; color: #b5bac1; text-align: center; margin-bottom: 4px;">Мы так рады видеть тебя снова!</p>
+            <input type="email" id="authEmail" placeholder="Электронная почта">
+            <input type="password" id="authPass" placeholder="Пароль (минимум 6 символов)">
+            <input type="text" id="regNick" placeholder="Никнейм (только при регистрации)">
+            <button type="button" class="btn" onclick="login()">Войти</button>
+            <button type="button" class="btn btn-sec" onclick="register()">Зарегистрироваться</button>
+            <button type="button" class="icon-btn" style="font-size: 13px; margin-top: 4px;" onclick="backToLanding()">← На главную страницу</button>
+            <div id="authError" style="color: #fa777c; font-size: 13px; text-align: center;"></div>
+        </div>
+    </div>
+
+    <!-- 3. НАСТРОЙКИ ПРОФИЛЯ И ЗВУКА -->
+    <div id="settingsModal">
+        <div class="auth-box">
+            <h2>Настройки профиля и звука</h2>
+            <label style="font-size: 12px; color: #b5bac1;">Новый никнейм:</label>
+            <input type="text" id="editNick" placeholder="Никнейм">
+            
+            <label style="font-size: 12px; color: #b5bac1;">Ссылка на аватар (URL):</label>
+            <input type="text" id="editAvatar" placeholder="https://...">
+
+            <label style="font-size: 12px; color: #b5bac1;">Микрофон (ввод):</label>
+            <select id="micSelect" onchange="previewMicLevel()">
+                <option value="">По умолчанию (системный)</option>
+            </select>
+
+            <label style="font-size: 12px; color: #b5bac1;">Динамики / Наушники (вывод):</label>
+            <select id="speakerSelect">
+                <option value="">По умолчанию (системный)</option>
+            </select>
+
+            <div style="font-size: 11px; color: #949ba4;">Проверка микрофона (говорите):</div>
+            <div class="meter-wrap"><div class="meter-bar" id="localMicMeter"></div></div>
+
+            <button type="button" class="btn" onclick="saveProfile()">Сохранить настройки</button>
+            <button type="button" class="btn btn-sec" onclick="closeSettings()">Закрыть</button>
+        </div>
+    </div>
+
+    <!-- 4. БАННЕР ВХОДЯЩЕГО ЗВОНКА -->
+    <div id="incomingCallBanner">
+        <div>
+            <div style="font-size: 12px; color: #949ba4;">Входящий звонок</div>
+            <div id="callerNameText" style="font-weight: bold; color: #fff; font-size: 16px;">Пользователь</div>
+        </div>
+        <div style="display: flex; gap: 8px;">
+            <button type="button" class="btn btn-green" onclick="acceptIncomingCall()">📞 Принять</button>
+            <button type="button" class="btn btn-hangup" onclick="rejectIncomingCall()">Отклонить</button>
+        </div>
+    </div>
+
+    <!-- 5. ОСНОВНОЙ ИНТЕРФЕЙС МЕССЕНДЖЕРА -->
+    <div id="appScreen">
+        <div class="sidebar">
+            <div>
+                <div class="header">
+                    <span>WaveCord Сервер</span>
+                    <button type="button" class="icon-btn" title="На главную" onclick="showLandingFromApp()">🏠</button>
+                </div>
+                <div class="channels">
+                    <div class="cat">Текстовые каналы</div>
+                    <div class="channel"># основной</div>
+                </div>
+            </div>
+
+            <div>
+                <div class="call-panel" id="callPanel">
+                    <div class="call-status" id="callStatus">🔊 Голосовая связь активна</div>
+                    <div class="call-substatus" id="callSubStatus">Подключение...</div>
+                    <div style="font-size:10px; color:#949ba4;">Громкость собеседника:</div>
+                    <div class="meter-wrap"><div class="meter-bar" id="remoteMeter"></div></div>
+                    <div class="call-controls">
+                        <button type="button" class="btn btn-sec" style="padding:6px; font-size:12px; flex:1;" id="muteBtn" onclick="toggleMute()">🎤 Микр</button>
+                        <button type="button" class="btn btn-sec" style="padding:6px; font-size:12px; flex:1;" id="screenBtn" onclick="toggleScreenShare()">🖥️ Экран</button>
+                        <button type="button" class="btn btn-hangup" onclick="endCall()">Сбросить</button>
+                    </div>
+                </div>
+
+                <div class="user-panel">
+                    <div class="user-info">
+                        <img id="myAvatar" src="" class="avatar">
+                        <div style="overflow: hidden;">
+                            <div id="myNick" style="font-weight: bold; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Ник</div>
+                            <div style="font-size: 11px; color: #2dc770;">● В сети</div>
+                        </div>
+                    </div>
+                    <div>
+                        <button type="button" class="icon-btn" title="Настройки профиля и звука" onclick="openSettings()">⚙️</button>
+                        <button type="button" class="icon-btn" title="Выйти" onclick="logout()">🚪</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-area">
+            <div class="header"># основной</div>
+
+            <div id="screenShareBox">
+                <div class="screen-top-bar">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <span class="live-badge">В ЭФИРЕ</span>
+                        <span id="screenTitleText" style="font-weight:bold;">Демонстрация экрана</span>
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <button type="button" class="btn btn-sec" style="padding:4px 10px; font-size:12px;" onclick="toggleFullscreenScreen()">⛶ На весь экран</button>
+                        <button type="button" class="btn btn-hangup" id="stopScreenHeaderBtn" style="padding:4px 10px; font-size:12px; display:none;" onclick="stopScreenShare()">Остановить стрим</button>
+                    </div>
+                </div>
+                <video id="screenVideo" autoplay playsinline></video>
+            </div>
+
+            <div class="messages" id="messages"></div>
+
+            <div class="input-box">
+                <input type="file" id="mediaInput" accept="image/*,video/*,audio/*" style="display: none;" onchange="uploadAndSendMedia(this)">
+                <button type="button" class="attach-btn" id="attachBtn" onclick="document.getElementById('mediaInput').click()" title="Отправить фото, видео или аудио с устройства">📎</button>
+                <input type="text" id="msgInput" placeholder="Написать в #основной...">
+            </div>
+        </div>
+
+        <div class="members-sidebar">
+            <div class="cat" style="margin-top: 0;">Участники онлайн</div>
+            <div id="onlineList"></div>
+        </div>
+    </div>
+
+    <audio id="remoteAudio" autoplay playsinline></audio>
+
+    <script>
+        const SUPABASE_URL = "https://pphfwupttmzhjdgrhdhj.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_7ueunnVqLqUefFFVoXJGGw_RKqT6SiM";
+
+        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        let currentUser = null;
+        let userProfile = { nick: "Игрок", avatar: "" };
+        let appInitialized = false;
+        let roomChannel = null;
+
+        let peerConnection = null;
+        let localStream = null;
+        let audioSender = null;
+        let screenStream = null;
+        let screenVideoSender = null;
+        let screenAudioSender = null;
+
+        let activeCallTarget = null;
+        let activeCallTargetNick = "";
+        let pendingOfferPayload = null;
+        let candidateQueue = [];
+        let isMuted = false;
+
+        let selectedMicId = localStorage.getItem("wavecord_mic_id") || "";
+        let selectedSpeakerId = localStorage.getItem("wavecord_speaker_id") || "";
+        let previewStream = null;
+        let previewInterval = null;
+
+        let audioCtx = null;
+        let meterInterval = null;
+        let attachedStreamId = null;
+        let ringtoneTimer = null;
+
+        const rtcConfig = {
+            iceServers: [
+                { urls: "stun:stun.l.google.com:19302" },
+                { urls: "stun:stun1.l.google.com:19302" },
+                {
+                    urls: "turn:openrelay.metered.ca:80",
+                    username: "openrelayproject",
+                    credential: "openrelayproject"
+                },
+                {
+                    urls: "turn:openrelay.metered.ca:443",
+                    username: "openrelayproject",
+                    credential: "openrelayproject"
+                },
+                {
+                    urls: "turn:openrelay.metered.ca:443?transport=tcp",
+                    username: "openrelayproject",
+                    credential: "openrelayproject"
+                }
+            ],
+            iceCandidatePoolSize: 6
+        };
+
+        // ==========================================
+        // ЗВУК ЗВОНКА (РИНГТОН)
+        // ==========================================
+        function startRingtone(isIncoming) {
+            stopRingtone();
+            const playTone = () => {
+                try {
+                    const ctx = ensureAudioContext();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = "sine";
+
+                    if (isIncoming) {
+                        // Входящий перелив (как в Discord)
+                        osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+                        osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.14);
+                        osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.28);
+                        gain.gain.setValueAtTime(0.16, ctx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start();
+                        osc.stop(ctx.currentTime + 0.55);
+                    } else {
+                        // Исходящий гудок
+                        osc.frequency.setValueAtTime(440, ctx.currentTime);
+                        gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start();
+                        osc.stop(ctx.currentTime + 0.45);
+                    }
+                } catch (e) {}
+            };
+            playTone();
+            ringtoneTimer = setInterval(playTone, 2000);
+        }
+
+        function stopRingtone() {
+            if (ringtoneTimer) {
+                clearInterval(ringtoneTimer);
+                ringtoneTimer = null;
+            }
+        }
+
+        // НАВИГАЦИЯ
+        function scrollToFeatures() {
+            document.getElementById("featuresSection").scrollIntoView({ behavior: "smooth" });
+        }
+
+        function openAuth() {
+            if (currentUser) {
+                document.getElementById("landingScreen").style.display = "none";
+                document.getElementById("authScreen").style.display = "none";
+                document.getElementById("appScreen").style.display = "flex";
+            } else {
+                document.getElementById("landingScreen").style.display = "none";
+                document.getElementById("authScreen").style.display = "flex";
+            }
+        }
+
+        function backToLanding() {
+            document.getElementById("authScreen").style.display = "none";
+            document.getElementById("landingScreen").style.display = "flex";
+        }
+
+        function showLandingFromApp() {
+            document.getElementById("appScreen").style.display = "none";
+            document.getElementById("landingScreen").style.display = "flex";
+        }
+
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === "suspended") {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function makeDefaultAvatar(nick) {
+            const letter = (nick || "U")[0].toUpperCase();
+            const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><rect width='80' height='80' fill='#5865f2'/><text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' fill='#ffffff' font-family='sans-serif' font-size='36' font-weight='bold'>" + letter + "</text></svg>";
+            return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+        }
+
+        async function register() {
+            const email = document.getElementById("authEmail").value.trim();
+            const pass = document.getElementById("authPass").value;
+            const nick = document.getElementById("regNick").value.trim() || email.split("@")[0];
+            const avatar = makeDefaultAvatar(nick);
+
+            const { data, error } = await sb.auth.signUp({ email: email, password: pass });
+            if (error) {
+                document.getElementById("authError").style.color = "#fa777c";
+                return document.getElementById("authError").innerText = error.message;
+            }
+
+            if (data.user) {
+                await sb.from("profiles").upsert({ id: data.user.id, nick: nick, avatar: avatar });
+                document.getElementById("authError").style.color = "#2dc770";
+                document.getElementById("authError").innerText = "Регистрация успешна! Нажмите «Войти».";
+            }
+        }
+
+        async function login() {
+            const email = document.getElementById("authEmail").value.trim();
+            const pass = document.getElementById("authPass").value;
+            const { error } = await sb.auth.signInWithPassword({ email: email, password: pass });
+            if (error) {
+                document.getElementById("authError").style.color = "#fa777c";
+                document.getElementById("authError").innerText = error.message;
+            }
+        }
+
+        async function logout() {
+            endCall();
+            await sb.auth.signOut();
+            location.reload();
+        }
+
+        sb.auth.onAuthStateChange((event, session) => {
+            if (session && session.user) {
+                currentUser = session.user;
+                document.getElementById("navLoginBtn").innerText = "Открыть чат";
+                document.getElementById("landingScreen").style.display = "none";
+                document.getElementById("authScreen").style.display = "none";
+                document.getElementById("appScreen").style.display = "flex";
+                if (!appInitialized) {
+                    appInitialized = true;
+                    initApp();
+                }
+            } else {
+                appInitialized = false;
+                document.getElementById("navLoginBtn").innerText = "Войти";
+                document.getElementById("appScreen").style.display = "none";
+                document.getElementById("authScreen").style.display = "none";
+                document.getElementById("landingScreen").style.display = "flex";
+            }
+        });
+
+        async function initApp() {
+            let { data } = await sb.from("profiles").select("*").eq("id", currentUser.id).maybeSingle();
+            if (!data) {
+                const fallbackNick = document.getElementById("regNick").value.trim() || currentUser.email.split("@")[0];
+                const fallbackAvatar = makeDefaultAvatar(fallbackNick);
+                await sb.from("profiles").upsert({ id: currentUser.id, nick: fallbackNick, avatar: fallbackAvatar });
+                data = { id: currentUser.id, nick: fallbackNick, avatar: fallbackAvatar };
+            }
+            userProfile = data;
+            document.getElementById("myNick").innerText = userProfile.nick;
+            document.getElementById("myAvatar").src = userProfile.avatar;
+
+            const msgBox = document.getElementById("messages");
+            msgBox.innerHTML = "";
+            const { data: msgs } = await sb.from("messages").select("*").order("id", { ascending: true }).limit(50);
+            if (msgs) msgs.forEach(renderMsg);
+
+            roomChannel = sb.channel("global-discord-room", {
+                config: {
+                    presence: { key: currentUser.id },
+                    broadcast: { self: false }
+                }
+            });
+
+            roomChannel
+                .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, payload => {
+                    renderMsg(payload.new);
+                })
+                .on("presence", { event: "sync" }, () => {
+                    renderOnlineList();
+                })
+                .on("broadcast", { event: "webrtc-signal" }, async ({ payload }) => {
+                    if (payload.to !== currentUser.id) return;
+                    await handleSignaling(payload);
+                })
+                .subscribe(async (status) => {
+                    if (status === "SUBSCRIBED") {
+                        await roomChannel.track({
+                            uid: currentUser.id,
+                            nick: userProfile.nick,
+                            avatar: userProfile.avatar
+                        });
+                    }
+                });
+        }
+
+        function renderOnlineList() {
+            const state = roomChannel.presenceState();
+            const list = document.getElementById("onlineList");
+            list.innerHTML = "";
+            const seen = new Set();
+
+            for (const key in state) {
+                const u = state[key][0];
+                if (!u || seen.has(u.uid)) continue;
+                seen.add(u.uid);
+
+                const row = document.createElement("div");
+                row.className = "member";
+
+                const info = document.createElement("div");
+                info.style.cssText = "display:flex; align-items:center; gap:8px; overflow:hidden;";
+
+                const img = document.createElement("img");
+                img.src = u.avatar;
+                img.className = "avatar";
+                img.style.cssText = "width:28px; height:28px;";
+
+                const nameSpan = document.createElement("span");
+                nameSpan.style.cssText = "font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;";
+                nameSpan.textContent = u.nick;
+
+                info.appendChild(img);
+                info.appendChild(nameSpan);
+                row.appendChild(info);
+
+                if (u.uid !== currentUser.id) {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "call-btn";
+                    btn.textContent = "📞";
+                    btn.onclick = () => startCall(u.uid, u.nick);
+                    row.appendChild(btn);
+                }
+
+                list.appendChild(row);
+            }
+        }
+
+        function sendSignal(toUid, data) {
+            roomChannel.send({
+                type: "broadcast",
+                event: "webrtc-signal",
+                payload: Object.assign({ from: currentUser.id, fromNick: userProfile.nick, to: toUid }, data)
+            });
+        }
+
+        async function getMicrophoneStream() {
+            const audioConstraints = {
+                echoCancellation: true,
+                noiseSuppression: false,
+                autoGainControl: false
+            };
+            if (selectedMicId) {
+                audioConstraints.deviceId = { exact: selectedMicId };
+            }
+            try {
+                return await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+            } catch (e) {
+                return await navigator.mediaDevices.getUserMedia({ audio: true });
+            }
+        }
+
+        function tuneVoiceSdp(sdp) {
+            const lines = sdp.split("\r\n");
+            for (let i = 0; i < lines.length; i++) {
+                if (lines[i].indexOf("a=fmtp:111 ") === 0) {
+                    if (lines[i].indexOf("usedtx") === -1) {
+                        lines[i] += ";usedtx=0;maxaveragebitrate=96000;useinbandfec=1";
+                    }
+                }
+            }
+            return lines.join("\r\n");
+        }
+
+        async function applySpeakerOutput(audioEl) {
+            if (selectedSpeakerId && typeof audioEl.setSinkId === "function") {
+                try {
+                    await audioEl.setSinkId(selectedSpeakerId);
+                } catch (e) {}
+            }
+        }
+
+        async function attachRemoteAudio(stream) {
+            if (attachedStreamId === stream.id) return;
+            attachedStreamId = stream.id;
+
+            const audioEl = document.getElementById("remoteAudio");
+            audioEl.srcObject = stream;
+            audioEl.muted = false;
+            audioEl.volume = 1.0;
+            await applySpeakerOutput(audioEl);
+            audioEl.play().catch(() => {});
+
+            try {
+                const ctx = ensureAudioContext();
+                const source = ctx.createMediaStreamSource(stream);
+                const analyser = ctx.createAnalyser();
+                analyser.fftSize = 128;
+                source.connect(analyser);
+
+                const dataArray = new Uint8Array(analyser.frequencyBinCount);
+                if (meterInterval) clearInterval(meterInterval);
+                meterInterval = setInterval(() => {
+                    analyser.getByteFrequencyData(dataArray);
+                    let sum = 0;
+                    for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+                    const avg = sum / dataArray.length;
+                    const pct = Math.min(100, Math.round(avg * 2.5));
+                    const bar = document.getElementById("remoteMeter");
+                    if (bar) bar.style.width = pct + "%";
+                }, 120);
+            } catch (e) {}
+        }
+
+        async function optimizeAudioSender(sender) {
+            if (!sender || !sender.getParameters) return;
+            try {
+                const params = sender.getParameters();
+                if (!params.encodings) params.encodings = [{}];
+                params.encodings[0].maxBitrate = 96000;
+                params.encodings[0].priority = "high";
+                params.encodings[0].networkPriority = "high";
+                await sender.setParameters(params);
+            } catch (e) {}
+        }
+
+        async function createPeer(targetUid) {
+            attachedStreamId = null;
+            peerConnection = new RTCPeerConnection(rtcConfig);
+
+            peerConnection.oniceconnectionstatechange = () => {
+                if (!peerConnection) return;
+                const st = peerConnection.iceConnectionState;
+                const sub = document.getElementById("callSubStatus");
+                if (st === "connected" || st === "completed") {
+                    sub.style.color = "#2dc770";
+                    sub.innerText = "Голосовой канал: Соединено";
+                } else if (st === "failed" || st === "disconnected") {
+                    sub.style.color = "#fa777c";
+                    sub.innerText = "Обрыв сети: " + st;
+                } else {
+                    sub.style.color = "#b5bac1";
+                    sub.innerText = "Соединение: " + st + "...";
+                }
+            };
+
+            try {
+                localStream = await getMicrophoneStream();
+                document.getElementById("callSubStatus").innerText = "Микрофон активен, ждём сеть...";
+            } catch (micErr) {
+                document.getElementById("callSubStatus").innerText = "Без микрофона (только слушать)...";
+                const ctx = ensureAudioContext();
+                const dst = ctx.createMediaStreamDestination();
+                localStream = dst.stream;
+            }
+
+            const track = localStream.getAudioTracks()[0];
+            audioSender = peerConnection.addTrack(track, localStream);
+            await optimizeAudioSender(audioSender);
+
+            peerConnection.ontrack = (event) => {
+                const stream = event.streams[0] || new MediaStream([event.track]);
+                if (event.track.kind === "video") {
+                    const videoEl = document.getElementById("screenVideo");
+                    videoEl.srcObject = stream;
+                    videoEl.muted = false;
+                    videoEl.play().catch(() => {});
+
+                    document.getElementById("screenShareBox").style.display = "flex";
+                    document.getElementById("screenTitleText").innerText = "Экран пользователя " + (activeCallTargetNick || "Собеседник");
+                    document.getElementById("stopScreenHeaderBtn").style.display = "none";
+
+                    event.track.onended = () => {
+                        hideRemoteScreen();
+                    };
+                } else if (event.track.kind === "audio") {
+                    attachRemoteAudio(stream);
+                }
+            };
+
+            peerConnection.onicecandidate = (event) => {
+                if (event.candidate) {
+                    sendSignal(targetUid, { type: "candidate", candidate: event.candidate });
+                }
+            };
+        }
+
+        // ДЕМОНСТРАЦИЯ ЭКРАНА
+        async function toggleScreenShare() {
+            if (screenStream) {
+                await stopScreenShare();
+            } else {
+                await startScreenShare();
+            }
+        }
+
+        async function startScreenShare() {
+            if (!peerConnection || !activeCallTarget) {
+                return alert("Сначала позвоните собеседнику!");
+            }
+            try {
+                screenStream = await navigator.mediaDevices.getDisplayMedia({
+                    video: { frameRate: { ideal: 24, max: 30 }, width: { max: 1280 }, height: { max: 720 } },
+                    audio: true
+                });
+
+                const videoTrack = screenStream.getVideoTracks()[0];
+                screenVideoSender = peerConnection.addTrack(videoTrack, screenStream);
+
+                try {
+                    const vParams = screenVideoSender.getParameters();
+                    if (!vParams.encodings) vParams.encodings = [{}];
+                    vParams.encodings[0].maxBitrate = 1200000;
+                    await screenVideoSender.setParameters(vParams);
+                } catch (e) {}
+
+                const audioTracks = screenStream.getAudioTracks();
+                if (audioTracks.length > 0) {
+                    screenAudioSender = peerConnection.addTrack(audioTracks[0], screenStream);
+                }
+
+                const videoEl = document.getElementById("screenVideo");
+                videoEl.srcObject = screenStream;
+                videoEl.muted = true;
+                videoEl.play().catch(() => {});
+
+                document.getElementById("screenShareBox").style.display = "flex";
+                document.getElementById("screenTitleText").innerText = "Вы демонстрируете свой экран";
+                document.getElementById("stopScreenHeaderBtn").style.display = "inline-block";
+                document.getElementById("screenBtn").style.background = "#da373c";
+                document.getElementById("screenBtn").innerText = "⏹️ Стоп";
+
+                videoTrack.onended = () => {
+                    stopScreenShare();
+                };
+
+                const offer = await peerConnection.createOffer();
+                offer.sdp = tuneVoiceSdp(offer.sdp);
+                await peerConnection.setLocalDescription(offer);
+                sendSignal(activeCallTarget, { type: "renegotiate-offer", offer: offer });
+            } catch (e) {
+                console.warn("Отмена демонстрации экрана:", e);
+            }
+        }
+
+        async function stopScreenShare() {
+            if (screenStream) {
+                screenStream.getTracks().forEach(t => t.stop());
+                screenStream = null;
+            }
+            if (peerConnection) {
+                if (screenVideoSender) {
+                    try { peerConnection.removeTrack(screenVideoSender); } catch (e) {}
+                    screenVideoSender = null;
+                }
+                if (screenAudioSender) {
+                    try { peerConnection.removeTrack(screenAudioSender); } catch (e) {}
+                    screenAudioSender = null;
+                }
+                if (activeCallTarget && roomChannel) {
+                    sendSignal(activeCallTarget, { type: "screen-stopped" });
+                    try {
+                        const offer = await peerConnection.createOffer();
+                        offer.sdp = tuneVoiceSdp(offer.sdp);
+                        await peerConnection.setLocalDescription(offer);
+                        sendSignal(activeCallTarget, { type: "renegotiate-offer", offer: offer });
+                    } catch (e) {}
+                }
+            }
+            hideRemoteScreen();
+            const btn = document.getElementById("screenBtn");
+            if (btn) {
+                btn.style.background = "";
+                btn.innerText = "🖥️ Экран";
+            }
+        }
+
+        function hideRemoteScreen() {
+            const videoEl = document.getElementById("screenVideo");
+            videoEl.srcObject = null;
+            document.getElementById("screenShareBox").style.display = "none";
+            document.getElementById("stopScreenHeaderBtn").style.display = "none";
+        }
+
+        function toggleFullscreenScreen() {
+            const videoEl = document.getElementById("screenVideo");
+            if (videoEl.requestFullscreen) {
+                videoEl.requestFullscreen();
+            }
+        }
+
+        async function startCall(targetUid, targetNick) {
+            if (peerConnection) return alert("Вы уже в звонке!");
+            try {
+                const audioEl = document.getElementById("remoteAudio");
+                audioEl.play().catch(() => {});
+
+                candidateQueue = [];
+                activeCallTarget = targetUid;
+                activeCallTargetNick = targetNick;
+                document.getElementById("callPanel").style.display = "flex";
+                document.getElementById("callStatus").innerText = "📞 Звоним " + targetNick + "...";
+                document.getElementById("callSubStatus").innerText = "Ожидание ответа...";
+
+                startRingtone(false);
+
+                await createPeer(targetUid);
+                const offer = await peerConnection.createOffer();
+                offer.sdp = tuneVoiceSdp(offer.sdp);
+                await peerConnection.setLocalDescription(offer);
+                sendSignal(targetUid, { type: "offer", offer: offer });
+            } catch (e) {
+                endCall();
+                alert("Ошибка запуска звонка: " + e.message);
+            }
+        }
+
+        async function handleSignaling(payload) {
+            if (payload.type === "offer") {
+                if (peerConnection || pendingOfferPayload) return;
+                pendingOfferPayload = payload;
+                candidateQueue = [];
+                document.getElementById("callerNameText").innerText = payload.fromNick;
+                document.getElementById("incomingCallBanner").style.display = "flex";
+                startRingtone(true);
+            } else if (payload.type === "answer" && peerConnection) {
+                stopRingtone();
+                await peerConnection.setRemoteDescription(new RTCSessionDescription(payload.answer));
+                for (const c of candidateQueue) {
+                    try { await peerConnection.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {}
+                }
+                candidateQueue = [];
+                document.getElementById("callStatus").innerText = "🔊 На связи: " + payload.fromNick;
+            } else if (payload.type === "renegotiate-offer" && peerConnection) {
+                await peerConnection.setRemoteDescription(new RTCSessionDescription(payload.offer));
+                const answer = await peerConnection.createAnswer();
+                answer.sdp = tuneVoiceSdp(answer.sdp);
+                await peerConnection.setLocalDescription(answer);
+                sendSignal(payload.from, { type: "renegotiate-answer", answer: answer });
+            } else if (payload.type === "renegotiate-answer" && peerConnection) {
+                await peerConnection.setRemoteDescription(new RTCSessionDescription(payload.answer));
+            } else if (payload.type === "screen-stopped") {
+                hideRemoteScreen();
+            } else if (payload.type === "candidate") {
+                if (peerConnection && peerConnection.remoteDescription) {
+                    try { await peerConnection.addIceCandidate(new RTCIceCandidate(payload.candidate)); } catch (e) {}
+                } else {
+                    candidateQueue.push(payload.candidate);
+                }
+            } else if (payload.type === "hangup") {
+                endCall(true);
+            }
+        }
+
+        async function acceptIncomingCall() {
+            if (!pendingOfferPayload) return;
+            stopRingtone();
+            const payload = pendingOfferPayload;
+            pendingOfferPayload = null;
+            document.getElementById("incomingCallBanner").style.display = "none";
+
+            try {
+                const audioEl = document.getElementById("remoteAudio");
+                audioEl.play().catch(() => {});
+
+                activeCallTarget = payload.from;
+                activeCallTargetNick = payload.fromNick;
+                document.getElementById("callPanel").style.display = "flex";
+                document.getElementById("callStatus").innerText = "🔊 Подключение к " + payload.fromNick + "...";
+
+                await createPeer(payload.from);
+                await peerConnection.setRemoteDescription(new RTCSessionDescription(payload.offer));
+
+                for (const c of candidateQueue) {
+                    try { await peerConnection.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {}
+                }
+                candidateQueue = [];
+
+                const answer = await peerConnection.createAnswer();
+                answer.sdp = tuneVoiceSdp(answer.sdp);
+                await peerConnection.setLocalDescription(answer);
+                sendSignal(payload.from, { type: "answer", answer: answer });
+
+                document.getElementById("callStatus").innerText = "🔊 На связи: " + payload.fromNick;
+            } catch (e) {
+                endCall();
+                alert("Ошибка при ответе на звонок: " + e.message);
+            }
+        }
+
+        function rejectIncomingCall() {
+            stopRingtone();
+            if (pendingOfferPayload) {
+                sendSignal(pendingOfferPayload.from, { type: "hangup" });
+                pendingOfferPayload = null;
+            }
+            candidateQueue = [];
+            document.getElementById("incomingCallBanner").style.display = "none";
+        }
+
+        function toggleMute() {
+            if (!localStream) return;
+            isMuted = !isMuted;
+            localStream.getAudioTracks().forEach(t => t.enabled = !isMuted);
+            document.getElementById("muteBtn").innerText = isMuted ? "🔇 Выкл" : "🎤 Микр";
+        }
+
+        function endCall(remoteEnded) {
+            stopRingtone();
+            if (!remoteEnded && activeCallTarget && roomChannel) {
+                sendSignal(activeCallTarget, { type: "hangup" });
+            }
+            if (screenStream) {
+                screenStream.getTracks().forEach(t => t.stop());
+                screenStream = null;
+            }
+            screenVideoSender = null;
+            screenAudioSender = null;
+            hideRemoteScreen();
+
+            if (meterInterval) {
+                clearInterval(meterInterval);
+                meterInterval = null;
+            }
+            attachedStreamId = null;
+            const audioEl = document.getElementById("remoteAudio");
+            if (audioEl) audioEl.srcObject = null;
+
+            if (peerConnection) {
+                peerConnection.close();
+                peerConnection = null;
+            }
+            if (localStream) {
+                localStream.getTracks().forEach(t => t.stop());
+                localStream = null;
+            }
+            audioSender = null;
+            pendingOfferPayload = null;
+            candidateQueue = [];
+            activeCallTarget = null;
+            activeCallTargetNick = "";
+            isMuted = false;
+
+            document.getElementById("incomingCallBanner").style.display = "none";
+            document.getElementById("muteBtn").innerText = "🎤 Микр";
+            const sBtn = document.getElementById("screenBtn");
+            if (sBtn) {
+                sBtn.style.background = "";
+                sBtn.innerText = "🖥️ Экран";
+            }
+            document.getElementById("callPanel").style.display = "none";
+            const bar = document.getElementById("remoteMeter");
+            if (bar) bar.style.width = "0%";
+        }
+
+        // ==========================================
+        // ЗАГРУЗКА И ОТПРАВКА МЕДИА С УСТРОЙСТВА
+        // ==========================================
+        async function uploadAndSendMedia(input) {
+            const file = input.files[0];
+            if (!file) return;
+            input.value = "";
+
+            const attachBtn = document.getElementById("attachBtn");
+            attachBtn.innerText = "⏳";
+            attachBtn.disabled = true;
+
+            try {
+                const ext = file.name.split(".").pop();
+                const filePath = currentUser.id + "/" + Date.now() + "." + ext;
+
+                const { error: uploadError } = await sb.storage.from("chat-media").upload(filePath, file);
+                if (uploadError) {
+                    alert("Ошибка загрузки файла (проверьте, создан ли bucket chat-media в Supabase Storage): " + uploadError.message);
+                    return;
+                }
+
+                const { data: urlData } = sb.storage.from("chat-media").getPublicUrl(filePath);
+                const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+                const { error: msgError } = await sb.from("messages").insert({
+                    nick: userProfile.nick,
+                    avatar: userProfile.avatar,
+                    text: "",
+                    media_url: urlData.publicUrl,
+                    media_type: file.type,
+                    time: time
+                });
+
+                if (msgError) {
+                    alert("Ошибка сохранения сообщения (проверьте, добавлены ли колонки media_url и media_type): " + msgError.message);
+                }
+            } finally {
+                attachBtn.innerText = "📎";
+                attachBtn.disabled = false;
+            }
+        }
+
+        function renderMsg(m) {
+            const box = document.getElementById("messages");
+            const msgDiv = document.createElement("div");
+            msgDiv.className = "msg";
+
+            const img = document.createElement("img");
+            img.src = m.avatar || makeDefaultAvatar(m.nick);
+            img.className = "avatar";
+
+            const body = document.createElement("div");
+            const header = document.createElement("div");
+            header.className = "msg-header";
+
+            const author = document.createElement("span");
+            author.className = "msg-author";
+            author.textContent = m.nick;
+
+            const time = document.createElement("span");
+            time.className = "msg-time";
+            time.textContent = m.time || "";
+
+            header.appendChild(author);
+            header.appendChild(time);
+            body.appendChild(header);
+
+            if (m.text) {
+                const textDiv = document.createElement("div");
+                textDiv.textContent = m.text;
+                body.appendChild(textDiv);
+            }
+
+            if (m.media_url) {
+                if (m.media_type && m.media_type.startsWith("video/")) {
+                    const vid = document.createElement("video");
+                    vid.src = m.media_url;
+                    vid.controls = true;
+                    vid.style.cssText = "max-width: 340px; max-height: 280px; border-radius: 8px; margin-top: 6px; display: block; background: #000;";
+                    body.appendChild(vid);
+                } else if (m.media_type && m.media_type.startsWith("audio/")) {
+                    const aud = document.createElement("audio");
+                    aud.src = m.media_url;
+                    aud.controls = true;
+                    aud.style.cssText = "margin-top: 6px; display: block;";
+                    body.appendChild(aud);
+                } else {
+                    const pic = document.createElement("img");
+                    pic.src = m.media_url;
+                    pic.style.cssText = "max-width: 340px; max-height: 280px; border-radius: 8px; margin-top: 6px; display: block; cursor: pointer;";
+                    pic.onclick = () => window.open(m.media_url, "_blank");
+                    body.appendChild(pic);
+                }
+            }
+
+            msgDiv.appendChild(img);
+            msgDiv.appendChild(body);
+
+            box.appendChild(msgDiv);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        document.getElementById("msgInput").addEventListener("keypress", async function (e) {
+            if (e.key === "Enter" && this.value.trim() !== "") {
+                const text = this.value.trim();
+                this.value = "";
+                const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                const { error } = await sb.from("messages").insert({
+                    nick: userProfile.nick,
+                    avatar: userProfile.avatar,
+                    text: text,
+                    time: time
+                });
+                if (error) {
+                    alert("Ошибка отправки: " + error.message);
+                }
+            }
+        });
+
+        // НАСТРОЙКИ ПРОФИЛЯ, МИКРОФОНА И ДИНАМИКОВ
+        async function openSettings() {
+            document.getElementById("editNick").value = userProfile.nick;
+            document.getElementById("editAvatar").value = userProfile.avatar.startsWith("data:") ? "" : userProfile.avatar;
+            document.getElementById("settingsModal").style.display = "flex";
+            await loadAudioDevices();
+            await previewMicLevel();
+        }
+
+        function stopMicPreview() {
+            if (previewInterval) {
+                clearInterval(previewInterval);
+                previewInterval = null;
+            }
+            if (previewStream) {
+                previewStream.getTracks().forEach(t => t.stop());
+                previewStream = null;
+            }
+            const bar = document.getElementById("localMicMeter");
+            if (bar) bar.style.width = "0%";
+        }
+
+        function closeSettings() {
+            stopMicPreview();
+            document.getElementById("settingsModal").style.display = "none";
+        }
+
+        async function loadAudioDevices() {
+            try {
+                const tempStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                tempStream.getTracks().forEach(t => t.stop());
+
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const mics = devices.filter(d => d.kind === "audioinput");
+                const speakers = devices.filter(d => d.kind === "audiooutput");
+
+                const micSel = document.getElementById("micSelect");
+                micSel.innerHTML = "<option value=''>По умолчанию (системный)</option>";
+                mics.forEach((m, idx) => {
+                    const opt = document.createElement("option");
+                    opt.value = m.deviceId;
+                    opt.textContent = m.label || ("Микрофон " + (idx + 1));
+                    if (m.deviceId === selectedMicId) opt.selected = true;
+                    micSel.appendChild(opt);
+                });
+
+                const spkSel = document.getElementById("speakerSelect");
+                spkSel.innerHTML = "<option value=''>По умолчанию (системный)</option>";
+                speakers.forEach((s, idx) => {
+                    const opt = document.createElement("option");
+                    opt.value = s.deviceId;
+                    opt.textContent = s.label || ("Динамики / Наушники " + (idx + 1));
+                    if (s.deviceId === selectedSpeakerId) opt.selected = true;
+                    spkSel.appendChild(opt);
+                });
+            } catch (e) {}
+        }
+
+        async function previewMicLevel() {
+            stopMicPreview();
+            const chosenId = document.getElementById("micSelect").value;
+            try {
+                const constraints = chosenId ? { audio: { deviceId: { exact: chosenId } } } : { audio: true };
+                previewStream = await navigator.mediaDevices.getUserMedia(constraints);
+                const ctx = ensureAudioContext();
+                const src = ctx.createMediaStreamSource(previewStream);
+                const analyser = ctx.createAnalyser();
+                analyser.fftSize = 256;
+                src.connect(analyser);
+
+                const dataArray = new Uint8Array(analyser.frequencyBinCount);
+                previewInterval = setInterval(() => {
+                    analyser.getByteFrequencyData(dataArray);
+                    let sum = 0;
+                    for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+                    const avg = sum / dataArray.length;
+                    const pct = Math.min(100, Math.round(avg * 3));
+                    const bar = document.getElementById("localMicMeter");
+                    if (bar) bar.style.width = pct + "%";
+                }, 80);
+            } catch (e) {}
+        }
+
+        async function saveProfile() {
+            const nick = document.getElementById("editNick").value.trim();
+            const avatarInput = document.getElementById("editAvatar").value.trim();
+            if (!nick) return alert("Ник не может быть пустым!");
+
+            selectedMicId = document.getElementById("micSelect").value;
+            selectedSpeakerId = document.getElementById("speakerSelect").value;
+            localStorage.setItem("wavecord_mic_id", selectedMicId);
+            localStorage.setItem("wavecord_speaker_id", selectedSpeakerId);
+
+            const audioEl = document.getElementById("remoteAudio");
+            if (audioEl) await applySpeakerOutput(audioEl);
+
+            if (peerConnection && audioSender) {
+                try {
+                    const newStream = await getMicrophoneStream();
+                    if (localStream) localStream.getTracks().forEach(t => t.stop());
+                    localStream = newStream;
+                    await audioSender.replaceTrack(localStream.getAudioTracks()[0]);
+                } catch (e) {}
+            }
+
+            const newAvatar = avatarInput || (userProfile.avatar.startsWith("data:") ? makeDefaultAvatar(nick) : userProfile.avatar);
+            await sb.from("profiles").upsert({ id: currentUser.id, nick: nick, avatar: newAvatar });
+
+            userProfile.nick = nick;
+            userProfile.avatar = newAvatar;
+            document.getElementById("myNick").innerText = nick;
+            document.getElementById("myAvatar").src = newAvatar;
+            closeSettings();
+
+            if (roomChannel) {
+                await roomChannel.track({
+                    uid: currentUser.id,
+                    nick: userProfile.nick,
+                    avatar: userProfile.avatar
+                });
+            }
+        }
+    </script>
+</body>
+</html>
